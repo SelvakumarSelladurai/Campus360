@@ -4,7 +4,7 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="90967a9d-927f-4b9d-8335-971a076482e8" name="Changes" comment="" />
+    <list default="true" id="90967a9d-927f-4b9d-8335-971a076482e8" name="Changes" comment="feat(auth): add Campus360 signup page" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -56,61 +56,61 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.000000002509418" />
-      <entry key="MS500" value="1.019382779076683" />
-      <entry key="S2" value="1.8642136756324426" />
-      <entry key="S5" value="4.494169197908629" />
-      <entry key="S10" value="7.200517252748185" />
-      <entry key="S30" value="12.843078254701" />
-      <entry key="S60" value="18.91833237894958" />
-      <entry key="M2" value="28.28267621811109" />
-      <entry key="M5" value="43.106541234044265" />
-      <entry key="M10" value="53.69812617419429" />
-      <entry key="M15" value="60.314222355088084" />
-      <entry key="M30" value="76.17279289214342" />
-      <entry key="H1" value="104.61906614554161" />
-      <entry key="H2" value="153.16210547280383" />
-      <entry key="H4" value="241.83334532581662" />
-      <entry key="D1" value="489.84912672176694" />
-      <entry key="W1" value="572.4000221256911" />
+      <entry key="MS100" value="1.0001850239949355" />
+      <entry key="MS500" value="1.179825623748234" />
+      <entry key="S2" value="1.9485017748476694" />
+      <entry key="S5" value="3.164734246320205" />
+      <entry key="S10" value="4.188437344042319" />
+      <entry key="S30" value="5.756024895125491" />
+      <entry key="S60" value="8.20101664014607" />
+      <entry key="M2" value="13.359448846784536" />
+      <entry key="M5" value="29.763367735878756" />
+      <entry key="M10" value="48.122122773967156" />
+      <entry key="M15" value="59.56146501608647" />
+      <entry key="M30" value="81.81162074246316" />
+      <entry key="H1" value="114.1769190039437" />
+      <entry key="H2" value="165.18164050198752" />
+      <entry key="H4" value="255.31357749004079" />
+      <entry key="D1" value="506.9837636088695" />
+      <entry key="W1" value="591.0884963631751" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
       <entry key="S2" value="0.0" />
       <entry key="S5" value="0.0" />
-      <entry key="S10" value="1.8990852515070626E-260" />
-      <entry key="S30" value="2.6679733490350666E-87" />
-      <entry key="S60" value="5.165242829756474E-44" />
-      <entry key="M2" value="2.2727170588871063E-22" />
-      <entry key="M5" value="2.2009904019936922E-9" />
-      <entry key="M10" value="4.691471413100474E-5" />
-      <entry key="M15" value="0.0013007865871781032" />
-      <entry key="M30" value="0.036067712467093" />
-      <entry key="H1" value="0.19104887885233254" />
-      <entry key="H2" value="0.46951192831163496" />
-      <entry key="H4" value="0.8437822034006235" />
-      <entry key="D1" value="1.6870487628392796" />
-      <entry key="W1" value="1.950612018723726" />
+      <entry key="S10" value="1.199304498096991E-274" />
+      <entry key="S30" value="4.9314710449518364E-92" />
+      <entry key="S60" value="2.220691569072986E-46" />
+      <entry key="M2" value="1.490198499889521E-23" />
+      <entry key="M5" value="7.401123458402405E-10" />
+      <entry key="M10" value="2.72050058967152E-5" />
+      <entry key="M15" value="9.045499420480422E-4" />
+      <entry key="M30" value="0.030076815297961707" />
+      <entry key="H1" value="0.1744621091017638" />
+      <entry key="H2" value="0.4486678419784829" />
+      <entry key="H4" value="0.8248396275840143" />
+      <entry key="D1" value="1.680676632164689" />
+      <entry key="W1" value="1.9495577920859704" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9794203000108649" />
-      <entry key="MS500" value="1.01509766942592" />
-      <entry key="S2" value="1.8614718477435448" />
-      <entry key="S5" value="4.490982567377932" />
-      <entry key="S10" value="7.197855753990455" />
-      <entry key="S30" value="12.841384287520343" />
-      <entry key="S60" value="18.91703156744611" />
-      <entry key="M2" value="28.28167910510758" />
-      <entry key="M5" value="43.105926050788014" />
-      <entry key="M10" value="53.69778725855661" />
-      <entry key="M15" value="60.315229793075275" />
-      <entry key="M30" value="76.20864239678704" />
-      <entry key="H1" value="104.80990455888453" />
-      <entry key="H2" value="153.6314277842856" />
-      <entry key="H4" value="242.676975120913" />
-      <entry key="D1" value="491.53612815355905" />
-      <entry key="W1" value="574.3506264037673" />
+      <entry key="MS100" value="0.9795965584750521" />
+      <entry key="MS500" value="1.1739394945406487" />
+      <entry key="S2" value="1.9452259647351566" />
+      <entry key="S5" value="3.1622968416923705" />
+      <entry key="S10" value="4.1867353651371895" />
+      <entry key="S30" value="5.7548943798428205" />
+      <entry key="S60" value="8.199637486379919" />
+      <entry key="M2" value="13.358086694246266" />
+      <entry key="M5" value="29.76236979872244" />
+      <entry key="M10" value="48.12146872860245" />
+      <entry key="M15" value="59.561845255805274" />
+      <entry key="M30" value="81.84134735995083" />
+      <entry key="H1" value="114.35110270170044" />
+      <entry key="H2" value="165.63008350016665" />
+      <entry key="H4" value="256.1382461729839" />
+      <entry key="D1" value="508.6643894102105" />
+      <entry key="W1" value="593.0380458928253" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -128,6 +128,7 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "SONARLINT_PRECOMMIT_ANALYSIS": "true",
     "git-widget-placeholder": "feature/campus360-login",
     "last_opened_file_path": "/Users/selvakumar/Projects/Production_Product/Campus360",
     "node.js.detected.package.eslint": "true",
@@ -170,7 +171,7 @@
       <workItem from="1795935968434" duration="3287000" />
       <workItem from="1795957189199" duration="587000" />
       <workItem from="1795977860935" duration="594000" />
-      <workItem from="1796045186493" duration="5677000" />
+      <workItem from="1796045186493" duration="6016000" />
     </task>
     <task id="LOCAL-00001" summary="feat(frontend) : Add Campus360 login page">
       <option name="closed" value="true" />
@@ -188,7 +189,23 @@
       <option name="project" value="LOCAL" />
       <updated>1794728008685</updated>
     </task>
-    <option name="localTasksCounter" value="3" />
+    <task id="LOCAL-00003" summary="feat(auth): build responsive Campus360 login page">
+      <option name="closed" value="true" />
+      <created>1796058874296</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1796058874296</updated>
+    </task>
+    <task id="LOCAL-00004" summary="feat(auth): add Campus360 signup page">
+      <option name="closed" value="true" />
+      <created>1796059201257</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1796059201257</updated>
+    </task>
+    <option name="localTasksCounter" value="5" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -197,6 +214,8 @@
   <component name="VcsManagerConfiguration">
     <MESSAGE value="feat(frontend) : Add Campus360 login page" />
     <MESSAGE value="&#10;Add invitation-based account creation page" />
-    <option name="LAST_COMMIT_MESSAGE" value="&#10;Add invitation-based account creation page" />
+    <MESSAGE value="feat(auth): build responsive Campus360 login page" />
+    <MESSAGE value="feat(auth): add Campus360 signup page" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(auth): add Campus360 signup page" />
   </component>
 </project>

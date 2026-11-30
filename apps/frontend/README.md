@@ -42,13 +42,13 @@ deploying. Set the HTTPS support, privacy, and terms destinations listed in
 `.env.example` before release.
 
 To preview authentication locally, set `VITE_AUTH_MODE=mock` in `.env.local`
-and restart Vite. Use a nonempty test password and one of these reserved
-addresses:
+and restart Vite. Use one of these local demo accounts:
 
-- `demo@example.test` opens the workspace route.
-- `multi@example.test` opens the institution-selection route.
-- `offline@example.test` demonstrates a network error.
-- Any other valid email demonstrates invalid credentials.
+- `selvakumardurai5973@gmail.com` with `Campus@123` opens the workspace route.
+- `multi@example.test` with `Campus360Demo!` opens the institution-selection route.
+
+`offline@example.test` demonstrates a network error with any nonempty
+password. Other email and password combinations return invalid credentials.
 
 The mock is opt-in during Vite development and is excluded from production
 bundles.
