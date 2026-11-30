@@ -24,6 +24,12 @@ The frontend uses the current origin by default. Set `VITE_API_BASE_URL` in
 - `POST /api/auth/password-reset` receives `{ email }` and returns a generic
   success status regardless of account existence. The server sends and
   verifies expiring reset links.
+- `POST /api/auth/register` receives `{ name, email, password }` and returns
+  a generic HTTP 202 for accepted requests, including existing or ineligible
+  accounts. The server validates the 15–128 character password policy,
+  determines institution eligibility, and sends and verifies expiring email
+  links before activating eligible accounts. Roles and memberships are
+  assigned by the server.
 - Return HTTP 401 for invalid credentials and 429 for rate limits. Enforce
   HTTPS, origin/CSRF protection, session expiry and rotation, and
   tenant membership and authorization on the server. If the API is on a
@@ -46,3 +52,6 @@ addresses:
 
 The mock is opt-in during Vite development and is excluded from production
 bundles.
+
+The signup preview shows a confirmation for a valid form without creating an
+account or sending email. Use `offline@example.test` to preview a network error.

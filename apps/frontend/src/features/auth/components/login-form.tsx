@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { LuArrowRight, LuCircleAlert, LuEye, LuEyeOff, LuLockKeyhole, LuMail } from 'react-icons/lu'
+import { LuArrowRight, LuCircleAlert, LuMail } from 'react-icons/lu'
 import { Link } from 'react-router'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
@@ -9,9 +8,9 @@ import { Spinner } from '../../../components/ui/spinner'
 import { loginSchema } from '../auth.schema'
 import type { LoginCredentials } from '../auth.types'
 import { useLogin } from '../hooks/use-login'
+import { PasswordInput } from './password-input'
 
 export function LoginForm() {
-  const [showPassword, setShowPassword] = useState(false)
   const { error, isPending, signIn } = useLogin()
   const { register, handleSubmit, formState: { errors } } = useForm<LoginCredentials>({
     resolver: zodResolver(loginSchema),
@@ -45,28 +44,15 @@ export function LoginForm() {
           <label htmlFor="login-password">Password</label>
           <Link className="text-link" to="/forgot-password">Forgot password?</Link>
         </div>
-        <div className="input-wrap">
-          <LuLockKeyhole className="input-icon" aria-hidden="true" />
-          <Input
-            {...register('password')}
-            className="input-with-action"
-            id="login-password"
-            type={showPassword ? 'text' : 'password'}
-            placeholder="Enter your password"
-            autoComplete="current-password"
-            required
-            aria-invalid={!!errors.password}
-            aria-describedby={errors.password ? 'login-password-error' : undefined}
-          />
-          <button
-            type="button"
-            className="password-toggle"
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
-            onClick={() => setShowPassword((visible) => !visible)}
-          >
-            {showPassword ? <LuEyeOff aria-hidden="true" /> : <LuEye aria-hidden="true" />}
-          </button>
-        </div>
+        <PasswordInput
+          {...register('password')}
+          id="login-password"
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          required
+          aria-invalid={!!errors.password}
+          aria-describedby={errors.password ? 'login-password-error' : undefined}
+        />
         {errors.password && <p className="field-error" id="login-password-error" role="alert">{errors.password.message}</p>}
       </div>
 

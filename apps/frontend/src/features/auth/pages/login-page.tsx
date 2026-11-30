@@ -10,6 +10,9 @@ export function LoginPage() {
         <p>Sign in to your Campus360 account to access your institution’s workspace.</p>
       </header>
       <LoginForm />
+      <p className="account-switch">
+        New to Campus360? <Link className="text-link" to="/signup">Create an account</Link>
+      </p>
       <p className="support-line">
         <LuLifeBuoy aria-hidden="true" />
         <span>Having trouble signing in? <Link className="text-link" to="/support">Contact support</Link>.</span>

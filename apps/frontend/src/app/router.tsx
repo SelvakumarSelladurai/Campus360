@@ -1,12 +1,13 @@
 import { useLayoutEffect } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
-import { AuthBrandPanel, AuthInfoPage, LoginPage, PasswordResetPage } from '../features/auth'
+import { AuthBrandPanel, AuthInfoPage, LoginPage, PasswordResetPage, SignupPage } from '../features/auth'
 import AuthLayout from '../layouts/auth-layout'
 
 function AuthShell() {
   const { pathname } = useLocation()
 
   useLayoutEffect(() => {
+    document.title = pathname === '/signup' ? 'Create an account · Campus360' : 'Sign in · Campus360'
     const heading = document.querySelector('main h1')
     if (heading instanceof HTMLElement && pathname !== '/login') {
       heading.tabIndex = -1
@@ -33,6 +34,8 @@ export default function Router() {
       <Routes>
         <Route element={<AuthShell />}>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/register" element={<Navigate to="/signup" replace />} />
           <Route path="/forgot-password" element={<PasswordResetPage />} />
           <Route path="/support" element={<AuthInfoPage
             heading="Contact support"

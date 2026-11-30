@@ -41,6 +41,12 @@ const serverAuth: AuthService = {
     if (response.status === 429) throw new AuthError('rate-limited')
     if (!response.ok) throw new AuthError('unavailable')
   },
+
+  async signUp(details) {
+    const response = await post('api/auth/register', details)
+    if (response.status === 429) throw new AuthError('rate-limited')
+    if (response.status !== 202) throw new AuthError('unavailable')
+  },
 }
 
 export const authService: AuthService = {
@@ -58,6 +64,14 @@ export const authService: AuthService = {
       return mockAuth.requestPasswordReset(email)
     }
     return serverAuth.requestPasswordReset(email)
+  },
+
+  async signUp(details) {
+    if (import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === 'mock') {
+      const { mockAuth } = await import('./auth.mock')
+      return mockAuth.signUp(details)
+    }
+    return serverAuth.signUp(details)
   },
 }
 

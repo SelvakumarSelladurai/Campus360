@@ -10,6 +10,11 @@ export const loginSchema = emailSchema.extend({
   password: z.string().min(1, 'Enter your password.'),
 })
 
+export const signupSchema = emailSchema.extend({
+  name: z.string().trim().min(1, 'Enter your full name.').max(120, 'Use 120 characters or fewer.'),
+  password: z.string().min(15, 'Use at least 15 characters.').max(128, 'Use 128 characters or fewer.'),
+})
+
 export const sessionResponseSchema = z.object({
   next: z.enum(['workspace', 'institution-selection']),
 })
