@@ -83,7 +83,7 @@ body { margin: 0; }
   border-radius: 6px;
 }
 
-.brand-logo img { width: 167px; height: auto; }
+.brand-logo img { width: clamp(210px, 19vw, 240px); height: auto; }
 
 .auth-center {
   display: grid;

@@ -4,7 +4,17 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="90967a9d-927f-4b9d-8335-971a076482e8" name="Changes" comment="feat(auth): add Campus360 signup page" />
+    <list default="true" id="90967a9d-927f-4b9d-8335-971a076482e8" name="Changes" comment="feat(auth): add mock email and password for login">
+      <change afterPath="$PROJECT_DIR$/apps/frontend/src/assets/branding/Campus360_ Complete Campus Ecosystem.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/apps/frontend/src/assets/branding/Orbiting Campus Logo.png" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/public/favicon.svg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/public/favicon.svg" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/assets/branding/campus360-icon.svg" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/assets/branding/campus360-logo.svg" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/components/common/brand-logo.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/components/common/brand-logo.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/styles/globals.css" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/styles/globals.css" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -56,61 +66,61 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0001850239949355" />
-      <entry key="MS500" value="1.179825623748234" />
-      <entry key="S2" value="1.9485017748476694" />
-      <entry key="S5" value="3.164734246320205" />
-      <entry key="S10" value="4.188437344042319" />
-      <entry key="S30" value="5.756024895125491" />
-      <entry key="S60" value="8.20101664014607" />
-      <entry key="M2" value="13.359448846784536" />
-      <entry key="M5" value="29.763367735878756" />
-      <entry key="M10" value="48.122122773967156" />
-      <entry key="M15" value="59.56146501608647" />
-      <entry key="M30" value="81.81162074246316" />
-      <entry key="H1" value="114.1769190039437" />
-      <entry key="H2" value="165.18164050198752" />
-      <entry key="H4" value="255.31357749004079" />
-      <entry key="D1" value="506.9837636088695" />
-      <entry key="W1" value="591.0884963631751" />
+      <entry key="MS100" value="1.0000589310654862" />
+      <entry key="MS500" value="1.2150469991087625" />
+      <entry key="S2" value="3.0828951304761087" />
+      <entry key="S5" value="4.838831869220148" />
+      <entry key="S10" value="5.783190197442279" />
+      <entry key="S30" value="7.295657170882817" />
+      <entry key="S60" value="9.753622749912658" />
+      <entry key="M2" value="13.27855288248063" />
+      <entry key="M5" value="24.750410786446153" />
+      <entry key="M10" value="47.72909582707854" />
+      <entry key="M15" value="66.82834874956482" />
+      <entry key="M30" value="104.66355408424799" />
+      <entry key="H1" value="149.77024242469128" />
+      <entry key="H2" value="209.54791738852538" />
+      <entry key="H4" value="305.0252281312413" />
+      <entry key="D1" value="567.1405348056282" />
+      <entry key="W1" value="655.2866655898728" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
       <entry key="S2" value="0.0" />
       <entry key="S5" value="0.0" />
-      <entry key="S10" value="1.199304498096991E-274" />
-      <entry key="S30" value="4.9314710449518364E-92" />
-      <entry key="S60" value="2.220691569072986E-46" />
-      <entry key="M2" value="1.490198499889521E-23" />
-      <entry key="M5" value="7.401123458402405E-10" />
-      <entry key="M10" value="2.72050058967152E-5" />
-      <entry key="M15" value="9.045499420480422E-4" />
-      <entry key="M30" value="0.030076815297961707" />
-      <entry key="H1" value="0.1744621091017638" />
-      <entry key="H2" value="0.4486678419784829" />
-      <entry key="H4" value="0.8248396275840143" />
-      <entry key="D1" value="1.680676632164689" />
-      <entry key="W1" value="1.9495577920859704" />
+      <entry key="S10" value="3.4551616895600294E-308" />
+      <entry key="S30" value="3.2570377477101645E-103" />
+      <entry key="S60" value="5.7070463005920765E-52" />
+      <entry key="M2" value="2.3889425067573387E-26" />
+      <entry key="M5" value="5.6400412352077394E-11" />
+      <entry key="M10" value="7.510020795715727E-6" />
+      <entry key="M15" value="3.834959309695872E-4" />
+      <entry key="M30" value="0.019583754394578035" />
+      <entry key="H1" value="0.14077747486470918" />
+      <entry key="H2" value="0.4030333357916427" />
+      <entry key="H4" value="0.7817673539086978" />
+      <entry key="D1" value="1.6657206277894037" />
+      <entry key="W1" value="1.9470698985449877" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9795965584750521" />
-      <entry key="MS500" value="1.1739394945406487" />
-      <entry key="S2" value="1.9452259647351566" />
-      <entry key="S5" value="3.1622968416923705" />
-      <entry key="S10" value="4.1867353651371895" />
-      <entry key="S30" value="5.7548943798428205" />
-      <entry key="S60" value="8.199637486379919" />
-      <entry key="M2" value="13.358086694246266" />
-      <entry key="M5" value="29.76236979872244" />
-      <entry key="M10" value="48.12146872860245" />
-      <entry key="M15" value="59.561845255805274" />
-      <entry key="M30" value="81.84134735995083" />
-      <entry key="H1" value="114.35110270170044" />
-      <entry key="H2" value="165.63008350016665" />
-      <entry key="H4" value="256.1382461729839" />
-      <entry key="D1" value="508.6643894102105" />
-      <entry key="W1" value="593.0380458928253" />
+      <entry key="MS100" value="0.9526945259695531" />
+      <entry key="MS500" value="1.2035422995833194" />
+      <entry key="S2" value="3.0759598629907505" />
+      <entry key="S5" value="4.8345147091462675" />
+      <entry key="S10" value="5.78061313517454" />
+      <entry key="S30" value="7.294570514376767" />
+      <entry key="S60" value="9.75288670105319" />
+      <entry key="M2" value="13.277811526391021" />
+      <entry key="M5" value="24.748642648736226" />
+      <entry key="M10" value="47.72702379764911" />
+      <entry key="M15" value="66.82684218415785" />
+      <entry key="M30" value="104.68180257447429" />
+      <entry key="H1" value="149.91015651875645" />
+      <entry key="H2" value="209.95040562554277" />
+      <entry key="H4" value="305.8066556257629" />
+      <entry key="D1" value="568.806174512438" />
+      <entry key="W1" value="657.233722850814" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -129,8 +139,8 @@
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "SONARLINT_PRECOMMIT_ANALYSIS": "true",
-    "git-widget-placeholder": "feature/campus360-login",
-    "last_opened_file_path": "/Users/selvakumar/Projects/Production_Product/Campus360",
+    "git-widget-placeholder": "#2 on feature/campus360-login",
+    "last_opened_file_path": "/Users/selvakumar/Projects/Production_Product/Campus360/apps/frontend/src/assets/branding",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -171,7 +181,7 @@
       <workItem from="1795935968434" duration="3287000" />
       <workItem from="1795957189199" duration="587000" />
       <workItem from="1795977860935" duration="594000" />
-      <workItem from="1796045186493" duration="6016000" />
+      <workItem from="1796045186493" duration="7156000" />
     </task>
     <task id="LOCAL-00001" summary="feat(frontend) : Add Campus360 login page">
       <option name="closed" value="true" />
@@ -205,7 +215,15 @@
       <option name="project" value="LOCAL" />
       <updated>1796059201257</updated>
     </task>
-    <option name="localTasksCounter" value="5" />
+    <task id="LOCAL-00005" summary="feat(auth): add mock email and password for login">
+      <option name="closed" value="true" />
+      <created>1796059491656</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1796059491656</updated>
+    </task>
+    <option name="localTasksCounter" value="6" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -216,6 +234,7 @@
     <MESSAGE value="&#10;Add invitation-based account creation page" />
     <MESSAGE value="feat(auth): build responsive Campus360 login page" />
     <MESSAGE value="feat(auth): add Campus360 signup page" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(auth): add Campus360 signup page" />
+    <MESSAGE value="feat(auth): add mock email and password for login" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(auth): add mock email and password for login" />
   </component>
 </project>

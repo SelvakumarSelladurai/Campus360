@@ -1,10 +1,10 @@
 import { Link } from 'react-router'
-import wordmark from '../../assets/branding/campus360-logo.svg'
+import wordmark from '../../assets/branding/Campus360_ Complete Campus Ecosystem.png'
 
 export function BrandLogo() {
   return (
     <Link className="brand-logo" to="/login">
-      <img src={wordmark} width="177" height="40" alt="Campus360 home" />
+      <img src={wordmark} width="240" height="80" alt="Campus360 — The Complete Campus Ecosystem" />
     </Link>
   )
 }
