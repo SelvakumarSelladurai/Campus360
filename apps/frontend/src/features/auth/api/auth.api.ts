@@ -1,5 +1,5 @@
 import { apiFetch } from '../../../services/api-client'
-import { sessionResponseSchema } from '../auth.schema'
+import { activeSessionSchema, sessionResponseSchema } from '../auth.schema'
 import type { AuthFailure, AuthService } from '../auth.types'
 
 export class AuthError extends Error {
@@ -8,20 +8,27 @@ export class AuthError extends Error {
   }
 }
 
-async function post(path: string, body: object, signal?: AbortSignal) {
+async function request(path: string, options: RequestInit = {}) {
   const timeout = AbortSignal.timeout(15_000)
   try {
     return await apiFetch(path, {
-      method: 'POST',
+      ...options,
       credentials: 'include',
       cache: 'no-store',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body),
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
     })
   } catch {
     throw new AuthError('network')
   }
+}
+
+function post(path: string, body: object, signal?: AbortSignal) {
+  return request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  })
 }
 
 const serverAuth: AuthService = {
@@ -47,33 +54,32 @@ const serverAuth: AuthService = {
     if (response.status === 429) throw new AuthError('rate-limited')
     if (response.status !== 202) throw new AuthError('unavailable')
   },
-}
 
-export const authService: AuthService = {
-  async signIn(credentials, signal) {
-    if (import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === 'mock') {
-      const { mockAuth } = await import('./auth.mock')
-      return mockAuth.signIn(credentials)
-    }
-    return serverAuth.signIn(credentials, signal)
+  async getSession(signal) {
+    const response = await request('api/auth/session', { signal })
+    if (response.status === 401) return null
+    if (!response.ok) throw new AuthError('unavailable')
+    const session = activeSessionSchema.safeParse(await response.json().catch(() => null))
+    if (!session.success) throw new AuthError('unavailable')
+    return session.data
   },
 
-  async requestPasswordReset(email) {
-    if (import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === 'mock') {
-      const { mockAuth } = await import('./auth.mock')
-      return mockAuth.requestPasswordReset(email)
-    }
-    return serverAuth.requestPasswordReset(email)
-  },
-
-  async signUp(details) {
-    if (import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === 'mock') {
-      const { mockAuth } = await import('./auth.mock')
-      return mockAuth.signUp(details)
-    }
-    return serverAuth.signUp(details)
+  async signOut() {
+    const response = await request('api/auth/logout', { method: 'POST' })
+    if (response.status !== 204) throw new AuthError('unavailable')
   },
 }
+
+export const authService: AuthService =
+  import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === 'mock'
+    ? {
+        signIn: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.signIn(...args)),
+        requestPasswordReset: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.requestPasswordReset(...args)),
+        signUp: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.signUp(...args)),
+        getSession: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.getSession(...args)),
+        signOut: () => import('./auth.mock').then(({ mockAuth }) => mockAuth.signOut()),
+      }
+    : serverAuth
 
 export function getAuthErrorMessage(error: unknown) {
   const messages: Record<AuthFailure, string> = {

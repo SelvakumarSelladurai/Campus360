@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
-import { AuthBrandPanel, AuthInfoPage, LoginPage, PasswordResetPage, SignupPage } from '../features/auth'
+import { AuthBrandPanel, AuthInfoPage, LoginPage, PasswordResetPage, SessionPage, SignupPage } from '../features/auth'
 import AuthLayout from '../layouts/auth-layout'
 
 function AuthShell() {
@@ -52,14 +52,8 @@ export default function Router() {
             description="Contact your institution for the terms that apply to its Campus360 workspace."
             resource={getResource(import.meta.env.VITE_TERMS_URL, 'Read the terms of use')}
           />} />
-          <Route path="/select-institution" element={<AuthInfoPage
-            heading="Select an institution"
-            description="Institution selection will be available when your workspaces are connected."
-          />} />
-          <Route path="/workspace" element={<AuthInfoPage
-            heading="Institution workspace"
-            description="The institution workspace is pending integration."
-          />} />
+          <Route path="/select-institution" element={<SessionPage institutionSelection />} />
+          <Route path="/workspace" element={<SessionPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>

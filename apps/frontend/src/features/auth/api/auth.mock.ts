@@ -1,15 +1,23 @@
 import { AuthError } from './auth.api'
-import type { AuthService } from '../auth.types'
+import type { ActiveSession, AuthService } from '../auth.types'
 
 const delay = () => new Promise<void>((resolve) => setTimeout(resolve, 900))
+let activeSession: ActiveSession | null = null
 export const mockAuth: AuthService = {
-  async signIn({ email, password }) {
+  async signIn({ email, password }, signal) {
     await delay()
+    signal?.throwIfAborted()
     const address = email.toLowerCase()
     if (address === 'offline@example.test') throw new AuthError('network')
-    if (address === 'selvakumardurai5973@gmail.com' && password === 'Campus@123') return { next: 'workspace' }
-    if (address === 'multi@example.test' && password === 'Campus360Demo!') return { next: 'institution-selection' }
-    throw new AuthError('credentials')
+    const multi = address === 'multi@example.test' && password === 'Campus360Demo!'
+    const single = address === 'selvakumardurai5973@gmail.com' && password === 'Campus@123'
+    if (!multi && !single) throw new AuthError('credentials')
+    activeSession = {
+      user: { id: 1, name: 'Campus360 Demo', email: address },
+      memberships: [{ id: 1, name: 'Campus360 Demo Institution', role: 'student' }],
+    }
+    if (multi) activeSession.memberships.push({ id: 2, name: 'Demo Partner Institution', role: 'student' })
+    return { next: multi ? 'institution-selection' : 'workspace' }
   },
 
   async requestPasswordReset() {
@@ -19,5 +27,13 @@ export const mockAuth: AuthService = {
   async signUp({ email }) {
     await delay()
     if (email.toLowerCase() === 'offline@example.test') throw new AuthError('network')
+  },
+
+  async getSession() {
+    return activeSession
+  },
+
+  async signOut() {
+    activeSession = null
   },
 }

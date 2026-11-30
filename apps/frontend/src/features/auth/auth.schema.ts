@@ -18,3 +18,8 @@ export const signupSchema = emailSchema.extend({
 export const sessionResponseSchema = z.object({
   next: z.enum(['workspace', 'institution-selection']),
 })
+
+export const activeSessionSchema = z.object({
+  user: z.object({ id: z.number(), name: z.string(), email: z.string() }),
+  memberships: z.array(z.object({ id: z.number(), name: z.string(), role: z.string() })),
+})

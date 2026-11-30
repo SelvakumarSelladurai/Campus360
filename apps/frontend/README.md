@@ -15,12 +15,16 @@ npm run build
 
 ## Authentication integration
 
-The frontend uses the current origin by default. Set `VITE_API_BASE_URL` in
-`.env.local` for a separate deployment origin. The API should provide:
+The frontend calls the same origin by default. Vite forwards `/api` to port
+8000 in development. For local setup and deployment, see
+[the backend guide](../backend/README.md). The authentication contract is:
 
 - `POST /api/auth/login` receives `{ email, password }`. On success, establish
   a server-managed session with an HTTP-only, secure cookie and return
   `{ "next": "workspace" }` or `{ "next": "institution-selection" }`.
+- `GET /api/auth/session` reads the cookie and returns `{ user, memberships }`
+  or HTTP 401. The workspace routes use it to restore a session after refresh.
+- `POST /api/auth/logout` revokes the server session and clears the cookie.
 - `POST /api/auth/password-reset` receives `{ email }` and returns a generic
   success status regardless of account existence. The server sends and
   verifies expiring reset links.
@@ -35,8 +39,8 @@ The frontend uses the current origin by default. Set `VITE_API_BASE_URL` in
   tenant membership and authorization on the server. If the API is on a
   different origin, configure credentialed CORS for the frontend origin.
 
-The post-login routes are integration points for the workspace and institution
-picker. The frontend stores no password or authentication token and leaves
+Password reset and signup still require their backend endpoints. Institution
+switching is pending. The frontend stores no password or authentication token and leaves
 session lifetime to the server. Serve `index.html` for frontend routes when
 deploying. Set the HTTPS support, privacy, and terms destinations listed in
 `.env.example` before release.
@@ -51,7 +55,7 @@ and restart Vite. Use one of these local demo accounts:
 password. Other email and password combinations return invalid credentials.
 
 The mock is opt-in during Vite development and is excluded from production
-bundles.
+bundles. A full reload clears the in-memory mock session.
 
 The signup preview shows a confirmation for a valid form without creating an
 account or sending email. Use `offline@example.test` to preview a network error.
