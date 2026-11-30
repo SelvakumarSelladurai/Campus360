@@ -1,0 +1,91 @@
+import { useLayoutEffect } from 'react'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import {
+  AccessQueuePage, AuthBrandPanel, AuthInfoPage, LoginPage, PasswordResetPage,
+  RequestAccessPage, SessionPage, SignupPage,
+} from '../features/auth'
+import AuthLayout from '../layouts/auth-layout'
+
+function AuthShell() {
+  const { pathname } = useLocation()
+
+  useLayoutEffect(() => {
+    const titles: Record<string, string> = {
+      '/signup': 'Activate account',
+      '/request-access': 'Request access',
+      '/workspace/access-requests': 'Access requests',
+    }
+    document.title = `${titles[pathname] ?? 'Sign in'} · Campus360`
+    const heading = document.querySelector('main h1')
+    if (heading instanceof HTMLElement && pathname !== '/login') {
+      heading.tabIndex = -1
+      heading.focus()
+    }
+  }, [pathname])
+
+  return <AuthLayout brandPanel={<AuthBrandPanel />}><Outlet /></AuthLayout>
+}
+
+function getResource(value: string | undefined, label: string) {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    if (url.protocol === 'https:') return { href: url.href, label }
+  } catch {
+    return undefined
+  }
+}
+
+function getSupportContacts() {
+  const email = import.meta.env.VITE_SUPPORT_EMAIL?.trim()
+  const phone = import.meta.env.VITE_SUPPORT_PHONE?.trim()
+  const number = phone?.replace(/[.() -]/g, '')
+
+  return [
+    email && /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)
+      ? {
+          href: `mailto:${encodeURIComponent(email).replace('%40', '@')}?subject=${encodeURIComponent('Campus360 invitation request')}`,
+          label: `Email ${email}`,
+        }
+      : undefined,
+    number && /^\+[1-9]\d{6,14}$/.test(number)
+      ? { href: `tel:${number}`, label: `Call ${phone}` }
+      : undefined,
+    getResource(import.meta.env.VITE_SUPPORT_URL, 'Open support portal'),
+  ]
+}
+
+export default function Router() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AuthShell />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/request-access" element={<RequestAccessPage />} />
+          <Route path="/register" element={<Navigate to="/signup" replace />} />
+          <Route path="/forgot-password" element={<PasswordResetPage />} />
+          <Route path="/support" element={<AuthInfoPage
+            heading="Contact support"
+            description="For help signing in or requesting an invitation, contact your institution’s IT help desk or Campus360 administrator."
+            resources={getSupportContacts()}
+          />} />
+          <Route path="/privacy" element={<AuthInfoPage
+            heading="Privacy policy"
+            description="Contact your institution for the privacy policy governing its Campus360 workspace."
+            resources={[getResource(import.meta.env.VITE_PRIVACY_URL, 'Read the privacy policy')]}
+          />} />
+          <Route path="/terms" element={<AuthInfoPage
+            heading="Terms of use"
+            description="Contact your institution for the terms that apply to its Campus360 workspace."
+            resources={[getResource(import.meta.env.VITE_TERMS_URL, 'Read the terms of use')]}
+          />} />
+          <Route path="/select-institution" element={<SessionPage institutionSelection />} />
+          <Route path="/workspace" element={<SessionPage />} />
+          <Route path="/workspace/access-requests" element={<AccessQueuePage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
+  )
+}

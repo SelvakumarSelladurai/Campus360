@@ -1,0 +1,192 @@
+import os
+import smtplib
+from contextlib import asynccontextmanager
+from pathlib import Path
+from secrets import token_urlsafe
+from typing import Annotated, Literal
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, StringConstraints
+
+from .invitation_mail import invitation_sender
+from .store import AuthStore, passwords
+
+COOKIE = "campus360_session"
+LOCAL_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
+
+
+class LoginDetails(BaseModel):
+    email: str = Field(min_length=1, max_length=254)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class LoginResult(BaseModel):
+    next: Literal["workspace", "institution-selection"]
+
+
+class InvitationAcceptance(BaseModel):
+    token: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    password: str = Field(min_length=15, max_length=128)
+
+
+class AccessRequest(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    email: Annotated[str, StringConstraints(
+        strip_whitespace=True, to_lower=True, max_length=254,
+        pattern=r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$",
+    )]
+    institution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+
+
+class ApproveAccess(BaseModel):
+    role: Literal["faculty", "student", "parent", "staff", "principal"]
+
+
+class Account(BaseModel):
+    id: int
+    name: str
+    email: str
+
+
+class Membership(BaseModel):
+    id: int
+    name: str
+    role: str
+
+
+class Session(BaseModel):
+    user: Account
+    memberships: list[Membership]
+
+
+def create_app(
+    database: Path,
+    *,
+    origin: str | None = None,
+    secure_cookie: bool = True,
+) -> FastAPI:
+    allowed_origins = {origin} if origin else LOCAL_ORIGINS
+    if not secure_cookie and not allowed_origins.issubset(LOCAL_ORIGINS):
+        raise ValueError("HTTP cookies are only available for local development origins.")
+
+    store = AuthStore(database)
+    deliver_invitation = invitation_sender(
+        origin=origin or "http://localhost:5173", database=database, local=not secure_cookie,
+    ) if origin or not secure_cookie else None
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        store.initialize()
+        app.state.dummy_hash = passwords.hash(token_urlsafe(32))
+        yield
+
+    app = FastAPI(title="Campus360 API", lifespan=lifespan)
+
+    @app.middleware("http")
+    async def prevent_auth_caching(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/api/auth/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_body(_request: Request, _error: RequestValidationError):
+        return JSONResponse({"detail": "Invalid request."}, status_code=422)
+
+    def require_origin(request: Request):
+        if request.headers.get("origin") not in allowed_origins:
+            raise HTTPException(status_code=403, detail="Invalid request origin.")
+
+    def require_access_admin(request: Request):
+        session = current_session(request)
+        if not any(membership["role"] == "administrator" for membership in session["memberships"]):
+            raise HTTPException(status_code=403, detail="Administrator access required.")
+        return session["user"]["id"]
+
+    @app.post("/api/auth/login", response_model=LoginResult)
+    def login(details: LoginDetails, request: Request, response: Response):
+        require_origin(request)
+        user = store.find_user(details.email)
+        hashed = user["password_hash"] if user else request.app.state.dummy_hash
+        verified = passwords.verify(details.password, hashed)
+        if user is None or not verified:
+            raise HTTPException(status_code=401, detail="Invalid credentials.")
+
+        token = store.create_session(user["id"], request.cookies.get(COOKIE))
+        session = store.resolve_session(token)
+        if session is None:
+            raise HTTPException(status_code=401, detail="Session unavailable.")
+        response.set_cookie(COOKIE, token, httponly=True, secure=secure_cookie, samesite="lax")
+        return {"next": "institution-selection" if len(session["memberships"]) > 1 else "workspace"}
+
+    @app.get("/api/auth/session", response_model=Session)
+    def current_session(request: Request):
+        token = request.cookies.get(COOKIE)
+        session = store.resolve_session(token) if token else None
+        if session is None:
+            raise HTTPException(status_code=401, detail="Sign in required.")
+        return session
+
+    @app.post("/api/auth/invitations/accept", status_code=204)
+    def accept_invitation(details: InvitationAcceptance, request: Request):
+        require_origin(request)
+        if not store.accept_invitation(details.token, details.name, details.password):
+            raise HTTPException(status_code=410, detail="This invitation is unavailable.")
+        return Response(status_code=204)
+
+    @app.post("/api/auth/access-requests", status_code=202)
+    def submit_access_request(details: AccessRequest, request: Request):
+        require_origin(request)
+        store.request_access(details.name, details.email, details.institution)
+        return Response(status_code=202)
+
+    @app.get("/api/auth/access-requests")
+    def list_access_requests(request: Request):
+        return store.access_queue(require_access_admin(request))
+
+    @app.post("/api/auth/access-requests/{request_id}/approve", status_code=204)
+    def approve_access_request(request_id: int, details: ApproveAccess, request: Request):
+        require_origin(request)
+        actor = require_access_admin(request)
+        if deliver_invitation is None:
+            raise HTTPException(status_code=503, detail="Invitation delivery is unavailable.")
+        item = store.review_access(actor, request_id, details.role)
+        if item is None:
+            raise HTTPException(status_code=409, detail="This request cannot be approved.")
+        try:
+            deliver_invitation(item["email"], item["institution"], item["token"])
+        except (OSError, smtplib.SMTPException, ValueError, KeyError):
+            store.finish_access_delivery(request_id, item["invitation_id"], sent=False)
+            raise HTTPException(status_code=503, detail="Invitation delivery failed.") from None
+        store.finish_access_delivery(request_id, item["invitation_id"], sent=True)
+        return Response(status_code=204)
+
+    @app.post("/api/auth/access-requests/{request_id}/decline", status_code=204)
+    def decline_access_request(request_id: int, request: Request):
+        require_origin(request)
+        actor = require_access_admin(request)
+        if store.review_access(actor, request_id, None) is None:
+            raise HTTPException(status_code=409, detail="This request cannot be declined.")
+        return Response(status_code=204)
+
+    @app.post("/api/auth/logout", status_code=204)
+    def logout(request: Request):
+        require_origin(request)
+        token = request.cookies.get(COOKIE)
+        if token:
+            store.revoke_session(token)
+        response = Response(status_code=204)
+        response.delete_cookie(COOKIE, httponly=True, secure=secure_cookie, samesite="lax")
+        return response
+
+    return app
+
+
+app = create_app(
+    Path(os.getenv("CAMPUS360_DATABASE", "data/campus360.sqlite3")),
+    origin=os.getenv("CAMPUS360_ORIGIN"),
+    secure_cookie=os.getenv("CAMPUS360_LOCAL_HTTP") != "1",
+)
