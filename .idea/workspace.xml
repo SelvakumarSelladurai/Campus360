@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="ALL" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="90967a9d-927f-4b9d-8335-971a076482e8" name="Changes" comment="" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;SelvakumarSelladurai&quot;
+  }
+}</component>
+  <component name="GitToolBoxStore">
+    <option name="recentBranches">
+      <RecentBranches>
+        <option name="branchesForRepo">
+          <list>
+            <RecentBranchesForRepo>
+              <option name="branches">
+                <list>
+                  <RecentBranch>
+                    <option name="branchName" value="feature/campus360-login" />
+                    <option name="lastUsedInstant" value="1796058444" />
+                  </RecentBranch>
+                  <RecentBranch>
+                    <option name="branchName" value="main" />
+                    <option name="lastUsedInstant" value="1795337966" />
+                  </RecentBranch>
+                  <RecentBranch>
+                    <option name="branchName" value="feature/implementation-login-page" />
+                    <option name="lastUsedInstant" value="1795337965" />
+                  </RecentBranch>
+                </list>
+              </option>
+              <option name="repositoryRootUrl" value="file://$PROJECT_DIR$" />
+            </RecentBranchesForRepo>
+          </list>
+        </option>
+      </RecentBranches>
+    </option>
+  </component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;git@github.com:SelvakumarSelladurai/Campus360.git&quot;,
+    &quot;accountId&quot;: &quot;88d43963-ecc8-4313-8cbb-b9a46410ecf9&quot;
+  }
+}</component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.000000002509418" />
+      <entry key="MS500" value="1.019382779076683" />
+      <entry key="S2" value="1.8642136756324426" />
+      <entry key="S5" value="4.494169197908629" />
+      <entry key="S10" value="7.200517252748185" />
+      <entry key="S30" value="12.843078254701" />
+      <entry key="S60" value="18.91833237894958" />
+      <entry key="M2" value="28.28267621811109" />
+      <entry key="M5" value="43.106541234044265" />
+      <entry key="M10" value="53.69812617419429" />
+      <entry key="M15" value="60.314222355088084" />
+      <entry key="M30" value="76.17279289214342" />
+      <entry key="H1" value="104.61906614554161" />
+      <entry key="H2" value="153.16210547280383" />
+      <entry key="H4" value="241.83334532581662" />
+      <entry key="D1" value="489.84912672176694" />
+      <entry key="W1" value="572.4000221256911" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="1.8990852515070626E-260" />
+      <entry key="S30" value="2.6679733490350666E-87" />
+      <entry key="S60" value="5.165242829756474E-44" />
+      <entry key="M2" value="2.2727170588871063E-22" />
+      <entry key="M5" value="2.2009904019936922E-9" />
+      <entry key="M10" value="4.691471413100474E-5" />
+      <entry key="M15" value="0.0013007865871781032" />
+      <entry key="M30" value="0.036067712467093" />
+      <entry key="H1" value="0.19104887885233254" />
+      <entry key="H2" value="0.46951192831163496" />
+      <entry key="H4" value="0.8437822034006235" />
+      <entry key="D1" value="1.6870487628392796" />
+      <entry key="W1" value="1.950612018723726" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="0.9794203000108649" />
+      <entry key="MS500" value="1.01509766942592" />
+      <entry key="S2" value="1.8614718477435448" />
+      <entry key="S5" value="4.490982567377932" />
+      <entry key="S10" value="7.197855753990455" />
+      <entry key="S30" value="12.841384287520343" />
+      <entry key="S60" value="18.91703156744611" />
+      <entry key="M2" value="28.28167910510758" />
+      <entry key="M5" value="43.105926050788014" />
+      <entry key="M10" value="53.69778725855661" />
+      <entry key="M15" value="60.315229793075275" />
+      <entry key="M30" value="76.20864239678704" />
+      <entry key="H1" value="104.80990455888453" />
+      <entry key="H2" value="153.6314277842856" />
+      <entry key="H4" value="242.676975120913" />
+      <entry key="D1" value="491.53612815355905" />
+      <entry key="W1" value="574.3506264037673" />
+    </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 5,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3M6zzueS193MmHIh0tbdgStRexu" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "git-widget-placeholder": "feature/campus360-login",
+    "last_opened_file_path": "/Users/selvakumar/Projects/Production_Product/Campus360",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "settings.editor.selected.configurable": "preferences.pluginManager",
+    "studio.ml.bot.history.legacyLocationsMigrated": "true",
+    "ts.external.directory.path": "/Applications/PyCharm.app/Contents/plugins/javascript-plugin/jsLanguageServicesImpl/external"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-56aff7b04f6f-JavaScript-PY-263.7307.329" />
+        <option value="bundled-python-sdk-9e1d95ea72ba-e0583fc556d1-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-263.7307.329" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="90967a9d-927f-4b9d-8335-971a076482e8" name="Changes" comment="" />
+      <created>1794686070728</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1794686070728</updated>
+      <workItem from="1794686071737" duration="702000" />
+      <workItem from="1794718579454" duration="1000" />
+      <workItem from="1794718606535" duration="14523000" />
+      <workItem from="1794764949288" duration="603000" />
+      <workItem from="1794835996794" duration="917000" />
+      <workItem from="1794923003084" duration="4790000" />
+      <workItem from="1795007865092" duration="4006000" />
+      <workItem from="1795337766681" duration="5337000" />
+      <workItem from="1795494990836" duration="1789000" />
+      <workItem from="1795787991196" duration="1174000" />
+      <workItem from="1795804398935" duration="837000" />
+      <workItem from="1795935968434" duration="3287000" />
+      <workItem from="1795957189199" duration="587000" />
+      <workItem from="1795977860935" duration="594000" />
+      <workItem from="1796045186493" duration="5677000" />
+    </task>
+    <task id="LOCAL-00001" summary="feat(frontend) : Add Campus360 login page">
+      <option name="closed" value="true" />
+      <created>1794726346640</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1794726346640</updated>
+    </task>
+    <task id="LOCAL-00002" summary="&#10;Add invitation-based account creation page">
+      <option name="closed" value="true" />
+      <created>1794728008685</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1794728008685</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="feat(frontend) : Add Campus360 login page" />
+    <MESSAGE value="&#10;Add invitation-based account creation page" />
+    <option name="LAST_COMMIT_MESSAGE" value="&#10;Add invitation-based account creation page" />
+  </component>
+</project>

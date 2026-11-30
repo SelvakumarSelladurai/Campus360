@@ -1,0 +1,48 @@
+# Campus360 Frontend
+
+React, TypeScript, and Vite frontend for Campus360. Tailwind CSS 4 runs
+through the Vite plugin. The daisyUI plugin and the `campus360` theme are
+defined in `src/styles/globals.css`. Reusable controls in
+`src/components/ui` pair daisyUI components with Tailwind utilities.
+
+```sh
+npm ci
+npm run dev
+npm run lint
+npm run typecheck
+npm run build
+```
+
+## Authentication integration
+
+The frontend uses the current origin by default. Set `VITE_API_BASE_URL` in
+`.env.local` for a separate deployment origin. The API should provide:
+
+- `POST /api/auth/login` receives `{ email, password }`. On success, establish
+  a server-managed session with an HTTP-only, secure cookie and return
+  `{ "next": "workspace" }` or `{ "next": "institution-selection" }`.
+- `POST /api/auth/password-reset` receives `{ email }` and returns a generic
+  success status regardless of account existence. The server sends and
+  verifies expiring reset links.
+- Return HTTP 401 for invalid credentials and 429 for rate limits. Enforce
+  HTTPS, origin/CSRF protection, session expiry and rotation, and
+  tenant membership and authorization on the server. If the API is on a
+  different origin, configure credentialed CORS for the frontend origin.
+
+The post-login routes are integration points for the workspace and institution
+picker. The frontend stores no password or authentication token and leaves
+session lifetime to the server. Serve `index.html` for frontend routes when
+deploying. Set the HTTPS support, privacy, and terms destinations listed in
+`.env.example` before release.
+
+To preview authentication locally, set `VITE_AUTH_MODE=mock` in `.env.local`
+and restart Vite. Use a nonempty test password and one of these reserved
+addresses:
+
+- `demo@example.test` opens the workspace route.
+- `multi@example.test` opens the institution-selection route.
+- `offline@example.test` demonstrates a network error.
+- Any other valid email demonstrates invalid credentials.
+
+The mock is opt-in during Vite development and is excluded from production
+bundles.
