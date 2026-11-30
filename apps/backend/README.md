@@ -1,0 +1,96 @@
+# Campus360 authentication API
+
+The first backend milestone covers password sign-in, restoring a session after
+refresh, and signing out. A local SQLite database holds users, institution
+memberships, and session records. Passwords use Argon2id. Session cookies contain
+random opaque tokens and the database stores only their digests. Server-side
+sessions expire after 12 hours.
+
+## Run locally
+
+From `apps/backend` on macOS or Linux:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+CAMPUS360_LOCAL_HTTP=1 .venv/bin/python -m campus360.seed_dev demo@example.test
+CAMPUS360_LOCAL_HTTP=1 .venv/bin/python -m uvicorn campus360.main:app --host 127.0.0.1 --port 8000
+```
+
+The seeder prompts for a password and creates a development institution and
+student membership. It refuses to overwrite an existing user. The database
+defaults to `data/campus360.sqlite3` relative to the backend working directory.
+Set `CAMPUS360_DATABASE` to use a different file.
+
+From `apps/frontend`, run `VITE_AUTH_MODE=server VITE_API_BASE_URL= npm run dev -- --strictPort`
+and open `http://localhost:5173/login`. Vite proxies `/api` to port 8000.
+Local development accepts both `http://localhost:5173` and
+`http://127.0.0.1:5173` unless `CAMPUS360_ORIGIN` selects a single origin.
+
+## API
+
+- `POST /api/auth/login` validates credentials, sets the session cookie and
+  returns the next route based on the current memberships.
+- `GET /api/auth/session` returns the signed-in account and memberships, or
+  HTTP 401 when the session is missing, revoked, or expired.
+- `POST /api/auth/logout` revokes the token and clears the cookie.
+- `POST /api/auth/invitations/accept` receives `{ token, name, password }` and
+  returns HTTP 204 on activation. HTTP 410 means the invitation is unavailable.
+- `POST /api/auth/access-requests` receives `{ name, email, institution }` and
+  returns HTTP 202. The institution is matched by name, and duplicate requests
+  for the same email and institution are folded into the original request.
+- Institution administrators review their queue at `GET /api/auth/access-requests`
+  and use the corresponding `/{id}/approve` or `/{id}/decline` endpoints.
+  Approval accepts a role and sends an expiring invitation.
+
+## Try the access request workflow
+
+Create a development administrator from `apps/backend`:
+
+```sh
+CAMPUS360_LOCAL_HTTP=1 .venv/bin/python -m campus360.seed_dev admin@example.test --role administrator
+```
+
+Submit a request at `http://localhost:5173/request-access`. With the default
+seed settings, use `Campus360 Demo Institution` as the institution name.
+Sign in as the administrator, open **Review access requests**, choose a role,
+and select **Approve and invite**. In local HTTP mode without SMTP, the email
+is written to `data/mail/*.eml` next to the SQLite database. Open the invitation
+link from the message to activate the account.
+
+To deliver email through SMTP, set `CAMPUS360_SMTP_HOST`,
+`CAMPUS360_SMTP_FROM`, and optionally `CAMPUS360_SMTP_PORT` (default 587).
+Set `CAMPUS360_SMTP_USERNAME` and `CAMPUS360_SMTP_PASSWORD` if the relay
+requires authentication. The relay must support STARTTLS. Keep the mail
+credentials in the backend environment. Failed deliveries stay in the queue
+so administrators can retry. A retry replaces the previous unused invite.
+
+## Try an invitation
+
+With the local demo institution seeded and both servers running, issue a link
+for a new email address from `apps/backend`:
+
+```sh
+CAMPUS360_LOCAL_HTTP=1 .venv/bin/python -m campus360.invite_dev issue invited@example.test --role faculty
+```
+
+Open the printed link, choose a password of 15–128 characters, then sign in
+using the invited email. The invitation supplies the email, institution, and
+role. Links expire after 24 hours by default and are single-use. Reissuing a
+link for the same email and institution revokes previously unused links.
+
+To withdraw a link, use the printed invitation ID:
+
+```sh
+CAMPUS360_LOCAL_HTTP=1 .venv/bin/python -m campus360.invite_dev revoke 1
+```
+
+The command is for local operators. It prints the secret link to the terminal.
+Existing accounts need a separate, signed-in flow for joining institutions.
+
+For deployment, serve the UI and API under one HTTPS origin, route `/api` to
+FastAPI, and set `CAMPUS360_ORIGIN` to the exact public origin. Leave
+`CAMPUS360_LOCAL_HTTP` unset to keep Secure cookies. Login, logout, and
+activation require the configured browser Origin. Apply rate limiting before a
+public rollout. Production database migrations, deployment-specific SMTP
+configuration, password reset, and institution switching remain pending.

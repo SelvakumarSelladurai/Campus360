@@ -1,0 +1,251 @@
+import hashlib
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+from secrets import token_urlsafe
+from time import time
+
+from pwdlib import PasswordHash
+
+passwords = PasswordHash.recommended()
+SESSION_DURATION = 12 * 60 * 60
+
+
+def token_digest(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+class AuthStore:
+    def __init__(self, path: Path):
+        self.path = path
+
+    @contextmanager
+    def connect(self):
+        connection = sqlite3.connect(self.path, timeout=5)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
+    def initialize(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.connect() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY,
+                    email TEXT NOT NULL UNIQUE,
+                    name TEXT NOT NULL,
+                    password_hash TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS institutions (
+                    id INTEGER PRIMARY KEY,
+                    name TEXT NOT NULL UNIQUE
+                );
+                CREATE TABLE IF NOT EXISTS memberships (
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    institution_id INTEGER NOT NULL REFERENCES institutions(id) ON DELETE CASCADE,
+                    role TEXT NOT NULL,
+                    PRIMARY KEY (user_id, institution_id)
+                );
+                CREATE TABLE IF NOT EXISTS sessions (
+                    digest TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    expires_at INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+                CREATE TABLE IF NOT EXISTS invitations (
+                    id INTEGER PRIMARY KEY,
+                    digest TEXT NOT NULL UNIQUE,
+                    email TEXT NOT NULL,
+                    institution_id INTEGER NOT NULL REFERENCES institutions(id) ON DELETE CASCADE,
+                    role TEXT NOT NULL,
+                    expires_at INTEGER NOT NULL,
+                    used_at INTEGER,
+                    revoked_at INTEGER
+                );
+                CREATE INDEX IF NOT EXISTS invitations_recipient
+                    ON invitations(email, institution_id);
+                CREATE TABLE IF NOT EXISTS access_requests (
+                    id INTEGER PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    email TEXT NOT NULL,
+                    institution_id INTEGER NOT NULL REFERENCES institutions(id) ON DELETE CASCADE,
+                    status TEXT NOT NULL DEFAULT 'pending'
+                        CHECK(status IN ('pending', 'sending', 'failed', 'approved', 'declined')),
+                    created_at INTEGER NOT NULL,
+                    invitation_id INTEGER REFERENCES invitations(id) ON DELETE SET NULL,
+                    sending_at INTEGER,
+                    UNIQUE(email, institution_id)
+                );
+                CREATE INDEX IF NOT EXISTS access_requests_queue
+                    ON access_requests(institution_id, status, created_at);
+            """)
+
+    def find_user(self, email: str):
+        with self.connect() as db:
+            return db.execute(
+                "SELECT id, email, name, password_hash FROM users WHERE email = ?",
+                (email.strip().lower(),),
+            ).fetchone()
+
+    def create_session(self, user_id: int, previous_token: str | None) -> str:
+        token = token_urlsafe(32)
+        now = int(time())
+        with self.connect() as db:
+            db.execute("DELETE FROM sessions WHERE expires_at <= ?", (now,))
+            if previous_token:
+                db.execute("DELETE FROM sessions WHERE digest = ?", (token_digest(previous_token),))
+            db.execute(
+                "INSERT INTO sessions (digest, user_id, expires_at) VALUES (?, ?, ?)",
+                (token_digest(token), user_id, now + SESSION_DURATION),
+            )
+        return token
+
+    def resolve_session(self, token: str):
+        with self.connect() as db:
+            user = db.execute("""
+                SELECT users.id, users.name, users.email
+                FROM sessions JOIN users ON users.id = sessions.user_id
+                WHERE sessions.digest = ? AND sessions.expires_at > ?
+            """, (token_digest(token), int(time()))).fetchone()
+            if user is None:
+                return None
+            memberships = db.execute("""
+                SELECT institutions.id, institutions.name, memberships.role
+                FROM memberships JOIN institutions ON institutions.id = memberships.institution_id
+                WHERE memberships.user_id = ? ORDER BY institutions.name, institutions.id
+            """, (user["id"],)).fetchall()
+        return {"user": dict(user), "memberships": [dict(row) for row in memberships]}
+
+    def revoke_session(self, token: str):
+        with self.connect() as db:
+            db.execute("DELETE FROM sessions WHERE digest = ?", (token_digest(token),))
+
+    def issue_invitation(self, email: str, institution: str, role: str, duration: int):
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            target = db.execute("SELECT id FROM institutions WHERE name = ?", (institution,)).fetchone()
+            if target is None:
+                raise ValueError("Institution does not exist.")
+            if db.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
+                raise ValueError("This flow only supports new accounts.")
+            return self._new_invitation(db, email, target["id"], role, duration)
+
+    @staticmethod
+    def _new_invitation(db, email: str, institution_id: int, role: str, duration: int):
+        token = token_urlsafe(32)
+        now = int(time())
+        db.execute("""
+            UPDATE invitations SET revoked_at = ?
+            WHERE email = ? AND institution_id = ? AND used_at IS NULL AND revoked_at IS NULL
+        """, (now, email, institution_id))
+        invitation = db.execute("""
+            INSERT INTO invitations (digest, email, institution_id, role, expires_at)
+            VALUES (?, ?, ?, ?, ?)
+        """, (token_digest(token), email, institution_id, role, now + duration))
+        return invitation.lastrowid, token
+
+    def revoke_invitation(self, invitation_id: int) -> bool:
+        with self.connect() as db:
+            updated = db.execute("""
+                UPDATE invitations SET revoked_at = ?
+                WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL
+            """, (int(time()), invitation_id))
+            return updated.rowcount == 1
+
+    def accept_invitation(self, token: str, name: str, password: str) -> bool:
+        digest = token_digest(token)
+        query = """
+            SELECT email, institution_id, role FROM invitations
+            WHERE digest = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?
+        """
+        with self.connect() as db:
+            if db.execute(query, (digest, int(time()))).fetchone() is None:
+                return False
+
+        hashed = passwords.hash(password)
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            now = int(time())
+            invitation = db.execute(query, (digest, now)).fetchone()
+            if invitation is None:
+                return False
+            user = db.execute("""
+                INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)
+                ON CONFLICT(email) DO NOTHING
+            """, (invitation["email"], name, hashed))
+            if user.rowcount != 1:
+                return False
+            db.execute("""
+                INSERT INTO memberships (user_id, institution_id, role) VALUES (?, ?, ?)
+            """, (user.lastrowid, invitation["institution_id"], invitation["role"]))
+            db.execute("UPDATE invitations SET used_at = ? WHERE digest = ?", (now, digest))
+            db.execute("""
+                UPDATE access_requests SET status = 'approved'
+                WHERE invitation_id = (SELECT id FROM invitations WHERE digest = ?)
+                    AND status IN ('sending', 'failed')
+            """, (digest,))
+        return True
+
+    def request_access(self, name: str, email: str, institution: str):
+        with self.connect() as db:
+            db.execute("""
+                INSERT INTO access_requests (name, email, institution_id, created_at)
+                SELECT ?, ?, id, ? FROM institutions
+                WHERE name = ? COLLATE NOCASE
+                    AND (SELECT COUNT(*) FROM institutions WHERE name = ? COLLATE NOCASE) = 1
+                    AND NOT EXISTS (SELECT 1 FROM users WHERE email = ?)
+                ON CONFLICT(email, institution_id) DO NOTHING
+            """, (name, email, int(time()), institution, institution, email))
+
+    def access_queue(self, actor_id: int):
+        with self.connect() as db:
+            rows = db.execute("""
+                SELECT r.id, r.name, r.email, i.name AS institution, r.status, r.created_at,
+                       v.role AS previous_role
+                FROM access_requests r JOIN institutions i ON i.id = r.institution_id
+                JOIN memberships m ON m.institution_id = r.institution_id
+                LEFT JOIN invitations v ON r.invitation_id = v.id
+                WHERE m.user_id = ? AND m.role = 'administrator'
+                    AND r.status IN ('pending', 'sending', 'failed')
+                ORDER BY r.created_at, r.id LIMIT 100
+            """, (actor_id,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def review_access(self, actor_id: int, request_id: int, role: str | None):
+        """Return a delivery job, or None when the request could not be reviewed."""
+        now = int(time())
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            item = db.execute("""
+                SELECT r.*, i.name AS institution FROM access_requests r
+                JOIN institutions i ON i.id = r.institution_id
+                JOIN memberships m ON m.institution_id = r.institution_id
+                WHERE r.id = ? AND m.user_id = ? AND m.role = 'administrator'
+                    AND (r.status IN ('pending', 'failed') OR (r.status = 'sending' AND r.sending_at <= ?))
+            """, (request_id, actor_id, now - 120)).fetchone()
+            if item is None:
+                return None
+            if role is None:
+                db.execute("UPDATE access_requests SET status = 'declined' WHERE id = ?", (request_id,))
+                db.execute("""
+                    UPDATE invitations SET revoked_at = ?
+                    WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL
+                """, (now, item["invitation_id"]))
+                return {}
+            if db.execute("SELECT 1 FROM users WHERE email = ?", (item["email"],)).fetchone():
+                return None
+            invitation_id, token = self._new_invitation(db, item["email"], item["institution_id"], role, 86400)
+            db.execute("""
+                UPDATE access_requests SET status = 'sending', invitation_id = ?, sending_at = ? WHERE id = ?
+            """, (invitation_id, now, request_id))
+        return {"invitation_id": invitation_id, "token": token, "email": item["email"], "institution": item["institution"]}
+
+    def finish_access_delivery(self, request_id: int, invitation_id: int, *, sent: bool):
+        with self.connect() as db:
+            db.execute("""
+                UPDATE access_requests SET status = ? WHERE id = ? AND invitation_id = ? AND status = 'sending'
+            """, ("approved" if sent else "failed", request_id, invitation_id))

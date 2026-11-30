@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { LuArrowRight, LuMail, LuUserRound } from 'react-icons/lu'
-import { Link } from 'react-router'
+import { LuArrowRight, LuUserRound } from 'react-icons/lu'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
 import { Input } from '../../../components/ui/input'
 import { Spinner } from '../../../components/ui/spinner'
@@ -12,23 +12,27 @@ import type { SignupDetails } from '../auth.types'
 import { PasswordInput } from '../components/password-input'
 
 export function SignupPage() {
+  const { hash } = useLocation()
+  const navigate = useNavigate()
+  const invite = new URLSearchParams(hash.slice(1)).get('invite')
+  const token = invite && /^[A-Za-z0-9_-]{43}$/.test(invite) ? invite : null
   const pending = useRef(false)
   const [accepted, setAccepted] = useState(false)
   const [error, setError] = useState('')
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<SignupDetails>({
     resolver: zodResolver(signupSchema),
-    defaultValues: { name: '', email: '', password: '' },
+    defaultValues: { name: '', password: '' },
   })
-  const usingMock = import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === 'mock'
 
   async function submit(details: SignupDetails) {
-    if (pending.current) return
+    if (pending.current || !token) return
     pending.current = true
     setError('')
     try {
-      await authService.signUp(details)
+      await authService.acceptInvitation(token, details)
       reset()
       setAccepted(true)
+      await navigate('/signup', { replace: true })
     } catch (cause) {
       setError(getAuthErrorMessage(cause))
     } finally {
@@ -39,15 +43,24 @@ export function SignupPage() {
   return (
     <section className="auth-card" aria-labelledby="signup-heading">
       <header className="auth-intro">
-        <h1 id="signup-heading">Create your account</h1>
-        <p>Register with your institutional email to get started with Campus360.</p>
+        <h1 id="signup-heading">{token || accepted ? 'Create your account' : 'Request an invitation'}</h1>
+        {token && !accepted && <p>Set your name and password to activate your Campus360 account.</p>}
       </header>
       {accepted ? (
         <p className="form-notice" role="status">
-          {usingMock
-            ? 'Registration preview complete. No account was created and no email was sent.'
-            : 'Check your inbox. If registration is available for this email, you’ll receive a verification link.'}
+          Your account is ready. Sign in with the email address that received the invitation.
         </p>
+      ) : !token ? (
+        <div className="auth-form">
+          <p className="form-notice">
+            {invite ? 'This invitation link is invalid. ' : ''}
+            Request access from your institution’s Campus360 administrator.
+          </p>
+          <Link className="btn btn-primary min-h-[50px]" to="/request-access">
+            Request access <LuArrowRight aria-hidden="true" />
+          </Link>
+          <Link className="text-link justify-self-center" to="/support">Contact support</Link>
+        </div>
       ) : (
         <form className="auth-form" noValidate onSubmit={handleSubmit(submit)}>
           <div className="field">
@@ -67,25 +80,6 @@ export function SignupPage() {
             {errors.name && <p id="signup-name-error" className="field-error" role="alert">{errors.name.message}</p>}
           </div>
           <div className="field">
-            <label htmlFor="signup-email">Email address</label>
-            <div className="input-wrap">
-              <LuMail className="input-icon" aria-hidden="true" />
-              <Input
-                {...register('email')}
-                id="signup-email"
-                type="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder="Enter your institutional email"
-                required
-                aria-invalid={!!errors.email}
-                aria-describedby={errors.email ? 'signup-email-error' : undefined}
-              />
-            </div>
-            {errors.email && <p id="signup-email-error" className="field-error" role="alert">{errors.email.message}</p>}
-          </div>
-          <div className="field">
             <label htmlFor="signup-password">Password</label>
             <PasswordInput
               {...register('password')}
@@ -102,7 +96,7 @@ export function SignupPage() {
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? <><Spinner /> Creating account…</> : <>Create account <LuArrowRight aria-hidden="true" /></>}
+            {isSubmitting ? <><Spinner /> Activating account…</> : <>Activate account <LuArrowRight aria-hidden="true" /></>}
           </Button>
         </form>
       )}

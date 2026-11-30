@@ -1,0 +1,183 @@
+Index: .idea/workspace.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project version=\"4\">\n  <component name=\"AutoImportSettings\">\n    <option name=\"autoReloadType\" value=\"ALL\" />\n  </component>\n  <component name=\"ChangeListManager\">\n    <list default=\"true\" id=\"90967a9d-927f-4b9d-8335-971a076482e8\" name=\"Changes\" comment=\"feat(auth): add mock email and password for login\">\n      <change afterPath=\"$PROJECT_DIR$/apps/frontend/src/assets/branding/Campus360_ Complete Campus Ecosystem.png\" afterDir=\"false\" />\n      <change afterPath=\"$PROJECT_DIR$/apps/frontend/src/assets/branding/Orbiting Campus Logo.png\" afterDir=\"false\" />\n      <change beforePath=\"$PROJECT_DIR$/.idea/workspace.xml\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/.idea/workspace.xml\" afterDir=\"false\" />\n      <change beforePath=\"$PROJECT_DIR$/apps/frontend/index.html\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/apps/frontend/index.html\" afterDir=\"false\" />\n      <change beforePath=\"$PROJECT_DIR$/apps/frontend/public/favicon.svg\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/apps/frontend/public/favicon.svg\" afterDir=\"false\" />\n      <change beforePath=\"$PROJECT_DIR$/apps/frontend/src/assets/branding/campus360-icon.svg\" beforeDir=\"false\" />\n      <change beforePath=\"$PROJECT_DIR$/apps/frontend/src/assets/branding/campus360-logo.svg\" beforeDir=\"false\" />\n      <change beforePath=\"$PROJECT_DIR$/apps/frontend/src/components/common/brand-logo.tsx\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/apps/frontend/src/components/common/brand-logo.tsx\" afterDir=\"false\" />\n      <change beforePath=\"$PROJECT_DIR$/apps/frontend/src/styles/globals.css\" beforeDir=\"false\" afterPath=\"$PROJECT_DIR$/apps/frontend/src/styles/globals.css\" afterDir=\"false\" />\n    </list>\n    <option name=\"SHOW_DIALOG\" value=\"false\" />\n    <option name=\"HIGHLIGHT_CONFLICTS\" value=\"true\" />\n    <option name=\"HIGHLIGHT_NON_ACTIVE_CHANGELIST\" value=\"false\" />\n    <option name=\"LAST_RESOLUTION\" value=\"IGNORE\" />\n  </component>\n  <component name=\"Git.Settings\">\n    <option name=\"RECENT_GIT_ROOT_PATH\" value=\"$PROJECT_DIR$\" />\n  </component>\n  <component name=\"GitHubPullRequestSearchHistory\">{\n  &quot;lastFilter&quot;: {\n    &quot;state&quot;: &quot;OPEN&quot;,\n    &quot;assignee&quot;: &quot;SelvakumarSelladurai&quot;\n  }\n}</component>\n  <component name=\"GitToolBoxStore\">\n    <option name=\"recentBranches\">\n      <RecentBranches>\n        <option name=\"branchesForRepo\">\n          <list>\n            <RecentBranchesForRepo>\n              <option name=\"branches\">\n                <list>\n                  <RecentBranch>\n                    <option name=\"branchName\" value=\"feature/campus360-login\" />\n                    <option name=\"lastUsedInstant\" value=\"1796058444\" />\n                  </RecentBranch>\n                  <RecentBranch>\n                    <option name=\"branchName\" value=\"main\" />\n                    <option name=\"lastUsedInstant\" value=\"1795337966\" />\n                  </RecentBranch>\n                  <RecentBranch>\n                    <option name=\"branchName\" value=\"feature/implementation-login-page\" />\n                    <option name=\"lastUsedInstant\" value=\"1795337965\" />\n                  </RecentBranch>\n                </list>\n              </option>\n              <option name=\"repositoryRootUrl\" value=\"file://$PROJECT_DIR$\" />\n            </RecentBranchesForRepo>\n          </list>\n        </option>\n      </RecentBranches>\n    </option>\n  </component>\n  <component name=\"GithubPullRequestsUISettings\">{\n  &quot;selectedUrlAndAccountId&quot;: {\n    &quot;url&quot;: &quot;git@github.com:SelvakumarSelladurai/Campus360.git&quot;,\n    &quot;accountId&quot;: &quot;88d43963-ecc8-4313-8cbb-b9a46410ecf9&quot;\n  }\n}</component>\n  <component name=\"NextEditCompletionFeaturesState\">\n    <decayedCancelled>\n      <entry key=\"MS100\" value=\"1.0000589310654862\" />\n      <entry key=\"MS500\" value=\"1.2150469991087625\" />\n      <entry key=\"S2\" value=\"3.0828951304761087\" />\n      <entry key=\"S5\" value=\"4.838831869220148\" />\n      <entry key=\"S10\" value=\"5.783190197442279\" />\n      <entry key=\"S30\" value=\"7.295657170882817\" />\n      <entry key=\"S60\" value=\"9.753622749912658\" />\n      <entry key=\"M2\" value=\"13.27855288248063\" />\n      <entry key=\"M5\" value=\"24.750410786446153\" />\n      <entry key=\"M10\" value=\"47.72909582707854\" />\n      <entry key=\"M15\" value=\"66.82834874956482\" />\n      <entry key=\"M30\" value=\"104.66355408424799\" />\n      <entry key=\"H1\" value=\"149.77024242469128\" />\n      <entry key=\"H2\" value=\"209.54791738852538\" />\n      <entry key=\"H4\" value=\"305.0252281312413\" />\n      <entry key=\"D1\" value=\"567.1405348056282\" />\n      <entry key=\"W1\" value=\"655.2866655898728\" />\n    </decayedCancelled>\n    <decayedSelected>\n      <entry key=\"MS100\" value=\"0.0\" />\n      <entry key=\"MS500\" value=\"0.0\" />\n      <entry key=\"S2\" value=\"0.0\" />\n      <entry key=\"S5\" value=\"0.0\" />\n      <entry key=\"S10\" value=\"3.4551616895600294E-308\" />\n      <entry key=\"S30\" value=\"3.2570377477101645E-103\" />\n      <entry key=\"S60\" value=\"5.7070463005920765E-52\" />\n      <entry key=\"M2\" value=\"2.3889425067573387E-26\" />\n      <entry key=\"M5\" value=\"5.6400412352077394E-11\" />\n      <entry key=\"M10\" value=\"7.510020795715727E-6\" />\n      <entry key=\"M15\" value=\"3.834959309695872E-4\" />\n      <entry key=\"M30\" value=\"0.019583754394578035\" />\n      <entry key=\"H1\" value=\"0.14077747486470918\" />\n      <entry key=\"H2\" value=\"0.4030333357916427\" />\n      <entry key=\"H4\" value=\"0.7817673539086978\" />\n      <entry key=\"D1\" value=\"1.6657206277894037\" />\n      <entry key=\"W1\" value=\"1.9470698985449877\" />\n    </decayedSelected>\n    <decayedShown>\n      <entry key=\"MS100\" value=\"0.9526945259695531\" />\n      <entry key=\"MS500\" value=\"1.2035422995833194\" />\n      <entry key=\"S2\" value=\"3.0759598629907505\" />\n      <entry key=\"S5\" value=\"4.8345147091462675\" />\n      <entry key=\"S10\" value=\"5.78061313517454\" />\n      <entry key=\"S30\" value=\"7.294570514376767\" />\n      <entry key=\"S60\" value=\"9.75288670105319\" />\n      <entry key=\"M2\" value=\"13.277811526391021\" />\n      <entry key=\"M5\" value=\"24.748642648736226\" />\n      <entry key=\"M10\" value=\"47.72702379764911\" />\n      <entry key=\"M15\" value=\"66.82684218415785\" />\n      <entry key=\"M30\" value=\"104.68180257447429\" />\n      <entry key=\"H1\" value=\"149.91015651875645\" />\n      <entry key=\"H2\" value=\"209.95040562554277\" />\n      <entry key=\"H4\" value=\"305.8066556257629\" />\n      <entry key=\"D1\" value=\"568.806174512438\" />\n      <entry key=\"W1\" value=\"657.233722850814\" />\n    </decayedShown>\n  </component>\n  <component name=\"ProjectColorInfo\">{\n  &quot;associatedIndex&quot;: 5,\n  &quot;fromUser&quot;: false\n}</component>\n  <component name=\"ProjectId\" id=\"3M6zzueS193MmHIh0tbdgStRexu\" />\n  <component name=\"ProjectViewState\">\n    <option name=\"hideEmptyMiddlePackages\" value=\"true\" />\n    <option name=\"showLibraryContents\" value=\"true\" />\n  </component>\n  <component name=\"PropertiesComponent\"><![CDATA[{\n  \"keyToString\": {\n    \"ModuleVcsDetector.initialDetectionPerformed\": \"true\",\n    \"RunOnceActivity.ShowReadmeOnStart\": \"true\",\n    \"RunOnceActivity.git.unshallow\": \"true\",\n    \"RunOnceActivity.typescript.service.memoryLimit.init\": \"true\",\n    \"SONARLINT_PRECOMMIT_ANALYSIS\": \"true\",\n    \"git-widget-placeholder\": \"#2 on feature/campus360-login\",\n    \"last_opened_file_path\": \"/Users/selvakumar/Projects/Production_Product/Campus360/apps/frontend/src/assets/branding\",\n    \"node.js.detected.package.eslint\": \"true\",\n    \"node.js.detected.package.tslint\": \"true\",\n    \"node.js.selected.package.eslint\": \"(autodetect)\",\n    \"node.js.selected.package.tslint\": \"(autodetect)\",\n    \"nodejs_package_manager_path\": \"npm\",\n    \"python.packages.toolwindow.project.migrated.to.right.top.v2\": \"true\",\n    \"settings.editor.selected.configurable\": \"preferences.pluginManager\",\n    \"studio.ml.bot.history.legacyLocationsMigrated\": \"true\",\n    \"ts.external.directory.path\": \"/Applications/PyCharm.app/Contents/plugins/javascript-plugin/jsLanguageServicesImpl/external\"\n  }\n}]]></component>\n  <component name=\"SharedIndexes\">\n    <attachedChunks>\n      <set>\n        <option value=\"bundled-js-predefined-d6986cc7102b-56aff7b04f6f-JavaScript-PY-263.7307.329\" />\n        <option value=\"bundled-python-sdk-9e1d95ea72ba-e0583fc556d1-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-263.7307.329\" />\n      </set>\n    </attachedChunks>\n  </component>\n  <component name=\"TaskManager\">\n    <task active=\"true\" id=\"Default\" summary=\"Default task\">\n      <changelist id=\"90967a9d-927f-4b9d-8335-971a076482e8\" name=\"Changes\" comment=\"\" />\n      <created>1794686070728</created>\n      <option name=\"number\" value=\"Default\" />\n      <option name=\"presentableId\" value=\"Default\" />\n      <updated>1794686070728</updated>\n      <workItem from=\"1794686071737\" duration=\"702000\" />\n      <workItem from=\"1794718579454\" duration=\"1000\" />\n      <workItem from=\"1794718606535\" duration=\"14523000\" />\n      <workItem from=\"1794764949288\" duration=\"603000\" />\n      <workItem from=\"1794835996794\" duration=\"917000\" />\n      <workItem from=\"1794923003084\" duration=\"4790000\" />\n      <workItem from=\"1795007865092\" duration=\"4006000\" />\n      <workItem from=\"1795337766681\" duration=\"5337000\" />\n      <workItem from=\"1795494990836\" duration=\"1789000\" />\n      <workItem from=\"1795787991196\" duration=\"1174000\" />\n      <workItem from=\"1795804398935\" duration=\"837000\" />\n      <workItem from=\"1795935968434\" duration=\"3287000\" />\n      <workItem from=\"1795957189199\" duration=\"587000\" />\n      <workItem from=\"1795977860935\" duration=\"594000\" />\n      <workItem from=\"1796045186493\" duration=\"7156000\" />\n    </task>\n    <task id=\"LOCAL-00001\" summary=\"feat(frontend) : Add Campus360 login page\">\n      <option name=\"closed\" value=\"true\" />\n      <created>1794726346640</created>\n      <option name=\"number\" value=\"00001\" />\n      <option name=\"presentableId\" value=\"LOCAL-00001\" />\n      <option name=\"project\" value=\"LOCAL\" />\n      <updated>1794726346640</updated>\n    </task>\n    <task id=\"LOCAL-00002\" summary=\"&#10;Add invitation-based account creation page\">\n      <option name=\"closed\" value=\"true\" />\n      <created>1794728008685</created>\n      <option name=\"number\" value=\"00002\" />\n      <option name=\"presentableId\" value=\"LOCAL-00002\" />\n      <option name=\"project\" value=\"LOCAL\" />\n      <updated>1794728008685</updated>\n    </task>\n    <task id=\"LOCAL-00003\" summary=\"feat(auth): build responsive Campus360 login page\">\n      <option name=\"closed\" value=\"true\" />\n      <created>1796058874296</created>\n      <option name=\"number\" value=\"00003\" />\n      <option name=\"presentableId\" value=\"LOCAL-00003\" />\n      <option name=\"project\" value=\"LOCAL\" />\n      <updated>1796058874296</updated>\n    </task>\n    <task id=\"LOCAL-00004\" summary=\"feat(auth): add Campus360 signup page\">\n      <option name=\"closed\" value=\"true\" />\n      <created>1796059201257</created>\n      <option name=\"number\" value=\"00004\" />\n      <option name=\"presentableId\" value=\"LOCAL-00004\" />\n      <option name=\"project\" value=\"LOCAL\" />\n      <updated>1796059201257</updated>\n    </task>\n    <task id=\"LOCAL-00005\" summary=\"feat(auth): add mock email and password for login\">\n      <option name=\"closed\" value=\"true\" />\n      <created>1796059491656</created>\n      <option name=\"number\" value=\"00005\" />\n      <option name=\"presentableId\" value=\"LOCAL-00005\" />\n      <option name=\"project\" value=\"LOCAL\" />\n      <updated>1796059491656</updated>\n    </task>\n    <option name=\"localTasksCounter\" value=\"6\" />\n    <servers />\n  </component>\n  <component name=\"TypeScriptGeneratedFilesManager\">\n    <option name=\"version\" value=\"3\" />\n  </component>\n  <component name=\"VcsManagerConfiguration\">\n    <MESSAGE value=\"feat(frontend) : Add Campus360 login page\" />\n    <MESSAGE value=\"&#10;Add invitation-based account creation page\" />\n    <MESSAGE value=\"feat(auth): build responsive Campus360 login page\" />\n    <MESSAGE value=\"feat(auth): add Campus360 signup page\" />\n    <MESSAGE value=\"feat(auth): add mock email and password for login\" />\n    <option name=\"LAST_COMMIT_MESSAGE\" value=\"feat(auth): add mock email and password for login\" />\n  </component>\n</project>
+===================================================================
+diff --git a/.idea/workspace.xml b/.idea/workspace.xml
+--- a/.idea/workspace.xml	(revision 87ec4b587f8ff6540c5df180f034549d26f20a6b)
++++ b/.idea/workspace.xml	(date 1796060848007)
+@@ -4,16 +4,8 @@
+     <option name="autoReloadType" value="ALL" />
+   </component>
+   <component name="ChangeListManager">
+-    <list default="true" id="90967a9d-927f-4b9d-8335-971a076482e8" name="Changes" comment="feat(auth): add mock email and password for login">
+-      <change afterPath="$PROJECT_DIR$/apps/frontend/src/assets/branding/Campus360_ Complete Campus Ecosystem.png" afterDir="false" />
+-      <change afterPath="$PROJECT_DIR$/apps/frontend/src/assets/branding/Orbiting Campus Logo.png" afterDir="false" />
++    <list default="true" id="90967a9d-927f-4b9d-8335-971a076482e8" name="Changes" comment="feat: added the logo for campus 360">
+       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/apps/frontend/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/index.html" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/apps/frontend/public/favicon.svg" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/public/favicon.svg" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/assets/branding/campus360-icon.svg" beforeDir="false" />
+-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/assets/branding/campus360-logo.svg" beforeDir="false" />
+-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/components/common/brand-logo.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/components/common/brand-logo.tsx" afterDir="false" />
+-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/styles/globals.css" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/styles/globals.css" afterDir="false" />
+     </list>
+     <option name="SHOW_DIALOG" value="false" />
+     <option name="HIGHLIGHT_CONFLICTS" value="true" />
+@@ -66,61 +58,61 @@
+ }</component>
+   <component name="NextEditCompletionFeaturesState">
+     <decayedCancelled>
+-      <entry key="MS100" value="1.0000589310654862" />
+-      <entry key="MS500" value="1.2150469991087625" />
+-      <entry key="S2" value="3.0828951304761087" />
+-      <entry key="S5" value="4.838831869220148" />
+-      <entry key="S10" value="5.783190197442279" />
+-      <entry key="S30" value="7.295657170882817" />
+-      <entry key="S60" value="9.753622749912658" />
+-      <entry key="M2" value="13.27855288248063" />
+-      <entry key="M5" value="24.750410786446153" />
+-      <entry key="M10" value="47.72909582707854" />
+-      <entry key="M15" value="66.82834874956482" />
+-      <entry key="M30" value="104.66355408424799" />
+-      <entry key="H1" value="149.77024242469128" />
+-      <entry key="H2" value="209.54791738852538" />
+-      <entry key="H4" value="305.0252281312413" />
+-      <entry key="D1" value="567.1405348056282" />
+-      <entry key="W1" value="655.2866655898728" />
++      <entry key="MS100" value="1.0003804516618813" />
++      <entry key="MS500" value="1.2211999484383433" />
++      <entry key="S2" value="2.492925771836342" />
++      <entry key="S5" value="4.332356408366487" />
++      <entry key="S10" value="6.209604919191819" />
++      <entry key="S30" value="8.83253627487968" />
++      <entry key="S60" value="10.0133683601043" />
++      <entry key="M2" value="12.689725927930738" />
++      <entry key="M5" value="24.596445562008416" />
++      <entry key="M10" value="47.15408653751269" />
++      <entry key="M15" value="67.41992994619578" />
++      <entry key="M30" value="110.12968439230958" />
++      <entry key="H1" value="160.86360774113783" />
++      <entry key="H2" value="225.09720651743544" />
++      <entry key="H4" value="323.45788229232056" />
++      <entry key="D1" value="590.8130943802398" />
++      <entry key="W1" value="680.9028993685909" />
+     </decayedCancelled>
+     <decayedSelected>
+       <entry key="MS100" value="0.0" />
+       <entry key="MS500" value="0.0" />
+       <entry key="S2" value="0.0" />
+       <entry key="S5" value="0.0" />
+-      <entry key="S10" value="3.4551616895600294E-308" />
+-      <entry key="S30" value="3.2570377477101645E-103" />
+-      <entry key="S60" value="5.7070463005920765E-52" />
+-      <entry key="M2" value="2.3889425067573387E-26" />
+-      <entry key="M5" value="5.6400412352077394E-11" />
+-      <entry key="M10" value="7.510020795715727E-6" />
+-      <entry key="M15" value="3.834959309695872E-4" />
+-      <entry key="M30" value="0.019583754394578035" />
+-      <entry key="H1" value="0.14077747486470918" />
+-      <entry key="H2" value="0.4030333357916427" />
+-      <entry key="H4" value="0.7817673539086978" />
+-      <entry key="D1" value="1.6657206277894037" />
+-      <entry key="W1" value="1.9470698985449877" />
++      <entry key="S10" value="3.0E-323" />
++      <entry key="S30" value="2.9861795531157258E-108" />
++      <entry key="S60" value="1.7280565827297808E-54" />
++      <entry key="M2" value="1.314555659806678E-27" />
++      <entry key="M5" value="1.7681194099425505E-11" />
++      <entry key="M10" value="4.204901199722431E-6" />
++      <entry key="M15" value="2.6051767749859134E-4" />
++      <entry key="M30" value="0.016141138820746515" />
++      <entry key="H1" value="0.1278063053468731" />
++      <entry key="H2" value="0.38401706478521136" />
++      <entry key="H4" value="0.7631015012928568" />
++      <entry key="D1" value="1.659025113357896" />
++      <entry key="W1" value="1.9459499072159379" />
+     </decayedSelected>
+     <decayedShown>
+-      <entry key="MS100" value="0.9526945259695531" />
+-      <entry key="MS500" value="1.2035422995833194" />
+-      <entry key="S2" value="3.0759598629907505" />
+-      <entry key="S5" value="4.8345147091462675" />
+-      <entry key="S10" value="5.78061313517454" />
+-      <entry key="S30" value="7.294570514376767" />
+-      <entry key="S60" value="9.75288670105319" />
+-      <entry key="M2" value="13.277811526391021" />
+-      <entry key="M5" value="24.748642648736226" />
+-      <entry key="M10" value="47.72702379764911" />
+-      <entry key="M15" value="66.82684218415785" />
+-      <entry key="M30" value="104.68180257447429" />
+-      <entry key="H1" value="149.91015651875645" />
+-      <entry key="H2" value="209.95040562554277" />
+-      <entry key="H4" value="305.8066556257629" />
+-      <entry key="D1" value="568.806174512438" />
+-      <entry key="W1" value="657.233722850814" />
++      <entry key="MS100" value="0.9797852512166881" />
++      <entry key="MS500" value="1.2152358374068029" />
++      <entry key="S2" value="2.488971821767379" />
++      <entry key="S5" value="4.3293640406571345" />
++      <entry key="S10" value="6.207394132001566" />
++      <entry key="S30" value="8.831453425741119" />
++      <entry key="S60" value="10.01209100091484" />
++      <entry key="M2" value="12.68616611865152" />
++      <entry key="M5" value="24.59082970538882" />
++      <entry key="M10" value="47.14899611101373" />
++      <entry key="M15" value="67.41586978842916" />
++      <entry key="M30" value="110.14296471028766" />
++      <entry key="H1" value="160.98968244818982" />
++      <entry key="H2" value="225.48021243705213" />
++      <entry key="H4" value="324.2204015685091" />
++      <entry key="D1" value="592.471996501561" />
++      <entry key="W1" value="682.8488305727996" />
+     </decayedShown>
+   </component>
+   <component name="ProjectColorInfo">{
+@@ -152,6 +144,11 @@
+     "ts.external.directory.path": "/Applications/PyCharm.app/Contents/plugins/javascript-plugin/jsLanguageServicesImpl/external"
+   }
+ }]]></component>
++  <component name="RecentsManager">
++    <key name="CopyFile.RECENT_KEYS">
++      <recent name="$PROJECT_DIR$/apps/frontend/src/assets/branding" />
++    </key>
++  </component>
+   <component name="SharedIndexes">
+     <attachedChunks>
+       <set>
+@@ -181,7 +178,7 @@
+       <workItem from="1795935968434" duration="3287000" />
+       <workItem from="1795957189199" duration="587000" />
+       <workItem from="1795977860935" duration="594000" />
+-      <workItem from="1796045186493" duration="7156000" />
++      <workItem from="1796045186493" duration="7570000" />
+     </task>
+     <task id="LOCAL-00001" summary="feat(frontend) : Add Campus360 login page">
+       <option name="closed" value="true" />
+@@ -223,7 +220,15 @@
+       <option name="project" value="LOCAL" />
+       <updated>1796059491656</updated>
+     </task>
+-    <option name="localTasksCounter" value="6" />
++    <task id="LOCAL-00006" summary="feat: added the logo for campus 360">
++      <option name="closed" value="true" />
++      <created>1796060378853</created>
++      <option name="number" value="00006" />
++      <option name="presentableId" value="LOCAL-00006" />
++      <option name="project" value="LOCAL" />
++      <updated>1796060378853</updated>
++    </task>
++    <option name="localTasksCounter" value="7" />
+     <servers />
+   </component>
+   <component name="TypeScriptGeneratedFilesManager">
+@@ -235,6 +240,7 @@
+     <MESSAGE value="feat(auth): build responsive Campus360 login page" />
+     <MESSAGE value="feat(auth): add Campus360 signup page" />
+     <MESSAGE value="feat(auth): add mock email and password for login" />
+-    <option name="LAST_COMMIT_MESSAGE" value="feat(auth): add mock email and password for login" />
++    <MESSAGE value="feat: added the logo for campus 360" />
++    <option name="LAST_COMMIT_MESSAGE" value="feat: added the logo for campus 360" />
+   </component>
+ </project>
+\ No newline at end of file
