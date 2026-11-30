@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
 import { Spinner } from '../../../components/ui/spinner'
 import { authService, getAuthErrorMessage } from '../api/auth.api'
@@ -73,6 +73,9 @@ export function SessionPage({ institutionSelection = false }: { institutionSelec
             </ul>
           ) : <p>Your account has no institution membership. Contact your institution for access.</p>}
           {institutionSelection && <p>Institution switching is pending workspace integration.</p>}
+          {session.memberships.some((membership) => membership.role === 'administrator') && (
+            <Link className="btn btn-outline min-h-[50px]" to="/workspace/access-requests">Review access requests</Link>
+          )}
           {logoutError && <p className="form-error" role="alert">{logoutError}</p>}
           <Button onClick={signOut} disabled={signingOut}>
             {signingOut ? <><Spinner /> Signing out…</> : 'Sign out'}

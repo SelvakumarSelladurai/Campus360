@@ -24,9 +24,8 @@ export const mockAuth: AuthService = {
     await delay()
   },
 
-  async signUp({ email }) {
-    await delay()
-    if (email.toLowerCase() === 'offline@example.test') throw new AuthError('network')
+  async acceptInvitation() {
+    throw new AuthError('unavailable')
   },
 
   async getSession() {

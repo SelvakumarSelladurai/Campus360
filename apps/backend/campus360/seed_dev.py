@@ -11,6 +11,7 @@ def main():
     parser.add_argument("email")
     parser.add_argument("--name", default="Campus360 Demo")
     parser.add_argument("--institution", default="Campus360 Demo Institution")
+    parser.add_argument("--role", choices=("student", "administrator"), default="student")
     args = parser.parse_args()
     if os.getenv("CAMPUS360_LOCAL_HTTP") != "1":
         parser.error("Set CAMPUS360_LOCAL_HTTP=1 to seed a development user.")
@@ -34,8 +35,8 @@ def main():
         db.execute("INSERT OR IGNORE INTO institutions (name) VALUES (?)", (args.institution,))
         db.execute("""
             INSERT INTO memberships (user_id, institution_id, role)
-            SELECT ?, id, 'student' FROM institutions WHERE name = ?
-        """, (user.lastrowid, args.institution))
+            SELECT ?, id, ? FROM institutions WHERE name = ?
+        """, (user.lastrowid, args.role, args.institution))
     print("Development user created.")
 
 

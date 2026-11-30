@@ -4,8 +4,13 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="">
+    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(auth): implement backend login and session management">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/seed_dev.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/seed_dev.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/store.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/store.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/.env.example" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/.env.example" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/app/router.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/app/router.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.api.ts" afterDir="false" />
@@ -13,12 +18,20 @@
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.schema.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.schema.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.types.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.types.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/index.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/vite.config.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/vite.config.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/auth-info-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/auth-info-page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/login-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/login-page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/signup-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/signup-page.tsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="DatabaseLocalColorSettings">
+    <colors>
+      <entry key="284059f2-b172-4d1b-8c92-b805d5bf6e8c" value="" />
+    </colors>
   </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -31,6 +44,10 @@
             <RecentBranchesForRepo>
               <option name="branches">
                 <list>
+                  <RecentBranch>
+                    <option name="branchName" value="feature/auth-invitations" />
+                    <option name="lastUsedInstant" value="1796063318" />
+                  </RecentBranch>
                   <RecentBranch>
                     <option name="branchName" value="feature/authentication" />
                     <option name="lastUsedInstant" value="1796062211" />
@@ -54,23 +71,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0000014145043639" />
-      <entry key="S2" value="1.04326643715969" />
-      <entry key="S5" value="1.6945582000774073" />
-      <entry key="S10" value="3.31850030734077" />
-      <entry key="S30" value="6.992663221353712" />
-      <entry key="S60" value="10.642566683013204" />
-      <entry key="M2" value="17.181974454816398" />
-      <entry key="M5" value="31.766144584916912" />
-      <entry key="M10" value="45.641809447920295" />
-      <entry key="M15" value="53.09652854488911" />
-      <entry key="M30" value="62.902759509120564" />
-      <entry key="H1" value="68.96683886265028" />
-      <entry key="H2" value="72.35158817365003" />
-      <entry key="H4" value="74.1413876977084" />
-      <entry key="D1" value="75.6853240773488" />
-      <entry key="W1" value="75.95492440507431" />
+      <entry key="MS100" value="1.0000000000024094" />
+      <entry key="MS500" value="1.007580074391283" />
+      <entry key="S2" value="2.0436256829529356" />
+      <entry key="S5" value="5.342805821062329" />
+      <entry key="S10" value="8.656594082091836" />
+      <entry key="S30" value="13.669004241244544" />
+      <entry key="S60" value="18.200584859554734" />
+      <entry key="M2" value="26.046243456015134" />
+      <entry key="M5" value="49.58508804310742" />
+      <entry key="M10" value="83.29345378689092" />
+      <entry key="M15" value="107.28758806324906" />
+      <entry key="M30" value="146.84573589908632" />
+      <entry key="H1" value="176.63219438432407" />
+      <entry key="H2" value="195.23946345740882" />
+      <entry key="H4" value="205.68785812781945" />
+      <entry key="D1" value="215.05113231778543" />
+      <entry key="W1" value="216.71998656338113" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -92,33 +109,47 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9526379980439373" />
-      <entry key="MS500" value="0.9903442766666927" />
-      <entry key="S2" value="1.0407688290725317" />
-      <entry key="S5" value="1.693123272381328" />
-      <entry key="S10" value="3.3172524008354154" />
-      <entry key="S30" value="6.9918400144062804" />
-      <entry key="S60" value="10.641923651227842" />
-      <entry key="M2" value="17.18143400957744" />
-      <entry key="M5" value="31.765731304047957" />
-      <entry key="M10" value="45.641508392705646" />
-      <entry key="M15" value="53.0962938589604" />
-      <entry key="M30" value="62.90261974273993" />
-      <entry key="H1" value="68.96676202854837" />
-      <entry key="H2" value="72.35154781411798" />
-      <entry key="H4" value="74.14136700401299" />
-      <entry key="D1" value="75.68532055447953" />
-      <entry key="W1" value="75.95492389996285" />
+      <entry key="MS100" value="0.9726549474145971" />
+      <entry key="MS500" value="1.0019913560628826" />
+      <entry key="S2" value="2.040320987526749" />
+      <entry key="S5" value="5.33908570286141" />
+      <entry key="S10" value="8.653523997414664" />
+      <entry key="S30" value="13.66737225624581" />
+      <entry key="S60" value="18.199490634788166" />
+      <entry key="M2" value="26.045450403314103" />
+      <entry key="M5" value="49.58446513801086" />
+      <entry key="M10" value="83.29291908742691" />
+      <entry key="M15" value="107.28712494998837" />
+      <entry key="M30" value="146.84541606709408" />
+      <entry key="H1" value="176.6320011254656" />
+      <entry key="H2" value="195.23935639493277" />
+      <entry key="H4" value="205.68780166464418" />
+      <entry key="D1" value="215.05112246909164" />
+      <entry key="W1" value="216.719985145265" />
     </decayedShown>
   </component>
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
-    "git-widget-placeholder": "feature/authentication",
+    "SONARLINT_PRECOMMIT_ANALYSIS": "true",
+    "git-widget-placeholder": "feature/auth-invitations",
     "node.js.selected.package.tslint": "(autodetect)",
     "ts.external.directory.path": "/Applications/PyCharm.app/Contents/plugins/javascript-plugin/jsLanguageServicesImpl/external"
   }
 }]]></component>
   <component name="TaskManager">
+    <task id="LOCAL-00001" summary="feat(auth): implement backend login and session management">
+      <option name="closed" value="true" />
+      <created>1796063048312</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1796063048312</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="feat(auth): implement backend login and session management" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(auth): implement backend login and session management" />
   </component>
 </project>

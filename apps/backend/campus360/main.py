@@ -1,14 +1,16 @@
 import os
+import smtplib
 from contextlib import asynccontextmanager
 from pathlib import Path
 from secrets import token_urlsafe
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
+from .invitation_mail import invitation_sender
 from .store import AuthStore, passwords
 
 COOKIE = "campus360_session"
@@ -22,6 +24,25 @@ class LoginDetails(BaseModel):
 
 class LoginResult(BaseModel):
     next: Literal["workspace", "institution-selection"]
+
+
+class InvitationAcceptance(BaseModel):
+    token: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    password: str = Field(min_length=15, max_length=128)
+
+
+class AccessRequest(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    email: Annotated[str, StringConstraints(
+        strip_whitespace=True, to_lower=True, max_length=254,
+        pattern=r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$",
+    )]
+    institution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
+
+
+class ApproveAccess(BaseModel):
+    role: Literal["faculty", "student", "parent", "staff", "principal"]
 
 
 class Account(BaseModel):
@@ -52,6 +73,9 @@ def create_app(
         raise ValueError("HTTP cookies are only available for local development origins.")
 
     store = AuthStore(database)
+    deliver_invitation = invitation_sender(
+        origin=origin or "http://localhost:5173", database=database, local=not secure_cookie,
+    ) if origin or not secure_cookie else None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -76,6 +100,12 @@ def create_app(
         if request.headers.get("origin") not in allowed_origins:
             raise HTTPException(status_code=403, detail="Invalid request origin.")
 
+    def require_access_admin(request: Request):
+        session = current_session(request)
+        if not any(membership["role"] == "administrator" for membership in session["memberships"]):
+            raise HTTPException(status_code=403, detail="Administrator access required.")
+        return session["user"]["id"]
+
     @app.post("/api/auth/login", response_model=LoginResult)
     def login(details: LoginDetails, request: Request, response: Response):
         require_origin(request)
@@ -99,6 +129,48 @@ def create_app(
         if session is None:
             raise HTTPException(status_code=401, detail="Sign in required.")
         return session
+
+    @app.post("/api/auth/invitations/accept", status_code=204)
+    def accept_invitation(details: InvitationAcceptance, request: Request):
+        require_origin(request)
+        if not store.accept_invitation(details.token, details.name, details.password):
+            raise HTTPException(status_code=410, detail="This invitation is unavailable.")
+        return Response(status_code=204)
+
+    @app.post("/api/auth/access-requests", status_code=202)
+    def submit_access_request(details: AccessRequest, request: Request):
+        require_origin(request)
+        store.request_access(details.name, details.email, details.institution)
+        return Response(status_code=202)
+
+    @app.get("/api/auth/access-requests")
+    def list_access_requests(request: Request):
+        return store.access_queue(require_access_admin(request))
+
+    @app.post("/api/auth/access-requests/{request_id}/approve", status_code=204)
+    def approve_access_request(request_id: int, details: ApproveAccess, request: Request):
+        require_origin(request)
+        actor = require_access_admin(request)
+        if deliver_invitation is None:
+            raise HTTPException(status_code=503, detail="Invitation delivery is unavailable.")
+        item = store.review_access(actor, request_id, details.role)
+        if item is None:
+            raise HTTPException(status_code=409, detail="This request cannot be approved.")
+        try:
+            deliver_invitation(item["email"], item["institution"], item["token"])
+        except (OSError, smtplib.SMTPException, ValueError, KeyError):
+            store.finish_access_delivery(request_id, item["invitation_id"], sent=False)
+            raise HTTPException(status_code=503, detail="Invitation delivery failed.") from None
+        store.finish_access_delivery(request_id, item["invitation_id"], sent=True)
+        return Response(status_code=204)
+
+    @app.post("/api/auth/access-requests/{request_id}/decline", status_code=204)
+    def decline_access_request(request_id: int, request: Request):
+        require_origin(request)
+        actor = require_access_admin(request)
+        if store.review_access(actor, request_id, None) is None:
+            raise HTTPException(status_code=409, detail="This request cannot be declined.")
+        return Response(status_code=204)
 
     @app.post("/api/auth/logout", status_code=204)
     def logout(request: Request):
