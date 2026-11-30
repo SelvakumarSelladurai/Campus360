@@ -11,7 +11,7 @@ export function LoginPage() {
       </header>
       <LoginForm />
       <p className="account-switch">
-        New to Campus360? <Link className="text-link" to="/signup">Create an account</Link>
+        New to Campus360? <Link className="text-link" to="/signup">Activate your account</Link>
       </p>
       <p className="support-line">
         <LuLifeBuoy aria-hidden="true" />

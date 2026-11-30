@@ -1,10 +1,10 @@
 import { LuArrowLeft } from 'react-icons/lu'
 import { Link } from 'react-router'
 
-export function AuthInfoPage({ heading, description, resource }: {
+export function AuthInfoPage({ heading, description, resources = [] }: {
   heading: string
   description: string
-  resource?: { href: string; label: string }
+  resources?: ({ href: string; label: string } | undefined)[]
 }) {
   return (
     <section className="auth-card" aria-labelledby="info-heading">
@@ -12,7 +12,9 @@ export function AuthInfoPage({ heading, description, resource }: {
         <h1 id="info-heading">{heading}</h1>
         <p>{description}</p>
       </header>
-      {resource && <a className="text-link resource-link" href={resource.href}>{resource.label}</a>}
+      {resources.map((resource) => resource && (
+        <a key={resource.href} className="text-link resource-link" href={resource.href}>{resource.label}</a>
+      ))}
       <Link className="back-link text-link" to="/login"><LuArrowLeft aria-hidden="true" />Back to sign in</Link>
     </section>
   )
