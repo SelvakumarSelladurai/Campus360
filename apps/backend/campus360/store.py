@@ -2,13 +2,16 @@ import hashlib
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
-from secrets import token_urlsafe
+from secrets import randbelow, token_urlsafe
 from time import time
 
 from pwdlib import PasswordHash
 
 passwords = PasswordHash.recommended()
 SESSION_DURATION = 12 * 60 * 60
+RESET_DURATION = 10 * 60
+RESET_MAIL_COOLDOWN = 60
+RESET_CODE_ATTEMPTS = 5
 
 
 def token_digest(token: str) -> str:
@@ -56,6 +59,20 @@ class AuthStore:
                     expires_at INTEGER NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+                CREATE TABLE IF NOT EXISTS password_resets (
+                    digest TEXT PRIMARY KEY,
+                    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    created_at INTEGER NOT NULL,
+                    expires_at INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS password_resets_expiry ON password_resets(expires_at);
+                CREATE TABLE IF NOT EXISTS password_reset_codes (
+                    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                    code_hash TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    expires_at INTEGER NOT NULL,
+                    attempts INTEGER NOT NULL DEFAULT 0
+                );
                 CREATE TABLE IF NOT EXISTS invitations (
                     id INTEGER PRIMARY KEY,
                     digest TEXT NOT NULL UNIQUE,
@@ -91,10 +108,15 @@ class AuthStore:
                 (email.strip().lower(),),
             ).fetchone()
 
-    def create_session(self, user_id: int, previous_token: str | None) -> str:
+    def create_session(self, user_id: int, password_hash: str, previous_token: str | None) -> str | None:
         token = token_urlsafe(32)
         now = int(time())
         with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute(
+                "SELECT 1 FROM users WHERE id = ? AND password_hash = ?", (user_id, password_hash)
+            ).fetchone():
+                return None
             db.execute("DELETE FROM sessions WHERE expires_at <= ?", (now,))
             if previous_token:
                 db.execute("DELETE FROM sessions WHERE digest = ?", (token_digest(previous_token),))
@@ -123,6 +145,85 @@ class AuthStore:
     def revoke_session(self, token: str):
         with self.connect() as db:
             db.execute("DELETE FROM sessions WHERE digest = ?", (token_digest(token),))
+
+    def issue_password_reset_code(self, email: str) -> tuple[str, str] | None:
+        def eligible(db, now):
+            return db.execute("""
+                SELECT u.id FROM users u LEFT JOIN password_reset_codes c ON c.user_id = u.id
+                WHERE u.email = ? AND (c.created_at IS NULL OR c.created_at <= ?)
+            """, (email, now - RESET_MAIL_COOLDOWN)).fetchone()
+
+        with self.connect() as db:
+            if eligible(db, int(time())) is None:
+                return None
+        code = f"{randbelow(100_000_000):08d}"
+        code_hash = passwords.hash(code)
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            now = int(time())
+            user = eligible(db, now)
+            if user is None:
+                return None
+            db.execute("DELETE FROM password_reset_codes WHERE expires_at <= ?", (now,))
+            db.execute("""
+                INSERT INTO password_reset_codes (user_id, code_hash, created_at, expires_at)
+                VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET code_hash = excluded.code_hash,
+                created_at = excluded.created_at, expires_at = excluded.expires_at, attempts = 0
+            """, (user["id"], code_hash, now, now + RESET_DURATION))
+        return code, code_hash
+
+    def discard_password_reset_code(self, email: str, code_hash: str):
+        with self.connect() as db:
+            db.execute("""
+                DELETE FROM password_reset_codes WHERE code_hash = ?
+                AND user_id = (SELECT id FROM users WHERE email = ?)
+            """, (code_hash, email))
+
+    def verify_password_reset_code(self, email: str, code: str) -> str | None:
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            challenge = db.execute("""
+                UPDATE password_reset_codes SET attempts = attempts + 1
+                WHERE user_id = (SELECT id FROM users WHERE email = ?) AND expires_at > ? AND attempts < ?
+                RETURNING user_id, code_hash
+            """, (email, int(time()), RESET_CODE_ATTEMPTS)).fetchone()
+        if challenge is None or not passwords.verify(code, challenge["code_hash"]):
+            return None
+
+        token = token_urlsafe(32)
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            now = int(time())
+            consumed = db.execute("""
+                DELETE FROM password_reset_codes WHERE user_id = ? AND code_hash = ? AND expires_at > ?
+            """, (challenge["user_id"], challenge["code_hash"], now))
+            if consumed.rowcount != 1:
+                return None
+            db.execute("DELETE FROM password_resets WHERE expires_at <= ?", (now,))
+            db.execute("""
+                INSERT INTO password_resets (digest, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)
+            """, (token_digest(token), challenge["user_id"], now, now + RESET_DURATION))
+        return token
+
+    def complete_password_reset(self, token: str, password: str) -> bool:
+        digest = token_digest(token)
+        query = "SELECT user_id FROM password_resets WHERE digest = ? AND expires_at > ?"
+        with self.connect() as db:
+            if db.execute(query, (digest, int(time()))).fetchone() is None:
+                return False
+
+        hashed = passwords.hash(password)
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            reset = db.execute(query, (digest, int(time()))).fetchone()
+            if reset is None:
+                return False
+            user_id = reset["user_id"]
+            db.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hashed, user_id))
+            db.execute("DELETE FROM password_resets WHERE user_id = ?", (user_id,))
+            db.execute("DELETE FROM password_reset_codes WHERE user_id = ?", (user_id,))
+            db.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+        return True
 
     def issue_invitation(self, email: str, institution: str, role: str, duration: int):
         with self.connect() as db:

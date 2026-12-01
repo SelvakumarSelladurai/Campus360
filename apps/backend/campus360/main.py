@@ -1,3 +1,4 @@
+import logging
 import os
 import smtplib
 from contextlib import asynccontextmanager
@@ -5,16 +6,23 @@ from pathlib import Path
 from secrets import token_urlsafe
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
-from .invitation_mail import invitation_sender
+from .auth_mail import auth_mail_sender
 from .store import AuthStore, passwords
 
 COOKIE = "campus360_session"
 LOCAL_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
+logger = logging.getLogger(__name__)
+EmailLinkToken = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43}$")]
+NewPassword = Annotated[str, StringConstraints(min_length=15, max_length=128)]
+InstitutionalEmail = Annotated[str, StringConstraints(
+    strip_whitespace=True, to_lower=True, max_length=254,
+    pattern=r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$",
+)]
 
 
 class LoginDetails(BaseModel):
@@ -27,17 +35,27 @@ class LoginResult(BaseModel):
 
 
 class InvitationAcceptance(BaseModel):
-    token: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+    token: EmailLinkToken
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-    password: str = Field(min_length=15, max_length=128)
+    password: NewPassword
+
+
+class PasswordResetRequest(BaseModel):
+    email: InstitutionalEmail
+
+
+class PasswordResetVerification(PasswordResetRequest):
+    code: str = Field(pattern=r"^[0-9]{8}$")
+
+
+class PasswordResetCompletion(BaseModel):
+    token: EmailLinkToken
+    password: NewPassword
 
 
 class AccessRequest(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-    email: Annotated[str, StringConstraints(
-        strip_whitespace=True, to_lower=True, max_length=254,
-        pattern=r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$",
-    )]
+    email: InstitutionalEmail
     institution: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 
 
@@ -73,9 +91,8 @@ def create_app(
         raise ValueError("HTTP cookies are only available for local development origins.")
 
     store = AuthStore(database)
-    deliver_invitation = invitation_sender(
-        origin=origin or "http://localhost:5173", database=database, local=not secure_cookie,
-    ) if origin or not secure_cookie else None
+    frontend_origin = origin or "http://localhost:5173"
+    deliver_mail = auth_mail_sender(database=database, local=not secure_cookie) if origin or not secure_cookie else None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -115,8 +132,8 @@ def create_app(
         if user is None or not verified:
             raise HTTPException(status_code=401, detail="Invalid credentials.")
 
-        token = store.create_session(user["id"], request.cookies.get(COOKIE))
-        session = store.resolve_session(token)
+        token = store.create_session(user["id"], hashed, request.cookies.get(COOKIE))
+        session = store.resolve_session(token) if token else None
         if session is None:
             raise HTTPException(status_code=401, detail="Session unavailable.")
         response.set_cookie(COOKIE, token, httponly=True, secure=secure_cookie, samesite="lax")
@@ -137,6 +154,49 @@ def create_app(
             raise HTTPException(status_code=410, detail="This invitation is unavailable.")
         return Response(status_code=204)
 
+    def send_reset_code(email: str):
+        if deliver_mail is None:
+            return
+        issued = store.issue_password_reset_code(email)
+        if issued is None:
+            return
+        code, code_hash = issued
+        try:
+            deliver_mail(
+                email,
+                "Reset your Campus360 password",
+                "A password reset was requested for your Campus360 account.\n\n"
+                f"Your one-time verification code is {code}.\n"
+                "Enter it on the password reset page within 10 minutes.\n\n"
+                "If you did not request a reset, you can ignore this message.\n",
+            )
+        except (OSError, smtplib.SMTPException, ValueError, KeyError):
+            store.discard_password_reset_code(email, code_hash)
+            logger.warning("Campus360 password reset mail delivery failed.")
+
+    @app.post("/api/auth/password-reset", status_code=202)
+    def request_reset(details: PasswordResetRequest, request: Request, background: BackgroundTasks):
+        require_origin(request)
+        if deliver_mail is None:
+            raise HTTPException(status_code=503, detail="Password reset delivery is unavailable.")
+        background.add_task(send_reset_code, details.email)
+        return Response(status_code=202)
+
+    @app.post("/api/auth/password-reset/verify")
+    def verify_reset(details: PasswordResetVerification, request: Request):
+        require_origin(request)
+        token = store.verify_password_reset_code(details.email, details.code)
+        if token is None:
+            raise HTTPException(status_code=410, detail="The verification code is unavailable.")
+        return {"token": token}
+
+    @app.post("/api/auth/password-reset/complete", status_code=204)
+    def complete_reset(details: PasswordResetCompletion, request: Request):
+        require_origin(request)
+        if not store.complete_password_reset(details.token, details.password):
+            raise HTTPException(status_code=410, detail="This reset link is unavailable.")
+        return Response(status_code=204)
+
     @app.post("/api/auth/access-requests", status_code=202)
     def submit_access_request(details: AccessRequest, request: Request):
         require_origin(request)
@@ -151,13 +211,19 @@ def create_app(
     def approve_access_request(request_id: int, details: ApproveAccess, request: Request):
         require_origin(request)
         actor = require_access_admin(request)
-        if deliver_invitation is None:
+        if deliver_mail is None:
             raise HTTPException(status_code=503, detail="Invitation delivery is unavailable.")
         item = store.review_access(actor, request_id, details.role)
         if item is None:
             raise HTTPException(status_code=409, detail="This request cannot be approved.")
         try:
-            deliver_invitation(item["email"], item["institution"], item["token"])
+            deliver_mail(
+                item["email"],
+                "Your Campus360 invitation",
+                f"Your request to join {item['institution']} on Campus360 was approved.\n\n"
+                "Set your password using this one-time link, which expires in 24 hours:\n"
+                f"{frontend_origin}/signup#invite={item['token']}\n",
+            )
         except (OSError, smtplib.SMTPException, ValueError, KeyError):
             store.finish_access_delivery(request_id, item["invitation_id"], sent=False)
             raise HTTPException(status_code=503, detail="Invitation delivery failed.") from None

@@ -11,9 +11,9 @@ import { accessRequests, getAuthErrorMessage } from '../api/auth.api'
 import { accessRequestSchema } from '../auth.schema'
 
 const fields = [
-  { name: 'name', label: 'Full name', autoComplete: 'name', icon: LuUserRound },
-  { name: 'email', label: 'Institutional email', autoComplete: 'email', icon: LuMail },
-  { name: 'institution', label: 'Institution name', autoComplete: 'organization', icon: LuBuilding2 },
+  { name: 'name', label: 'Full name', placeholder: 'Enter your full name', autoComplete: 'name', icon: LuUserRound },
+  { name: 'email', label: 'Institutional email', placeholder: 'Enter your institutional email', autoComplete: 'email', icon: LuMail },
+  { name: 'institution', label: 'Institution name', placeholder: 'Enter your institution name', autoComplete: 'organization', icon: LuBuilding2 },
 ] as const
 
 type RequestDetails = z.infer<typeof accessRequestSchema>
@@ -47,7 +47,7 @@ export function RequestAccessPage() {
         </p>
       ) : (
         <form className="auth-form" noValidate onSubmit={handleSubmit(submit)}>
-          {fields.map(({ name, label, autoComplete, icon: Icon }) => (
+          {fields.map(({ name, label, placeholder, autoComplete, icon: Icon }) => (
             <div className="field" key={name}>
               <label htmlFor={`access-${name}`}>{label}</label>
               <div className="input-wrap">
@@ -55,6 +55,7 @@ export function RequestAccessPage() {
                 <Input
                   {...register(name)}
                   id={`access-${name}`}
+                  placeholder={placeholder}
                   autoComplete={autoComplete}
                   type={name === 'email' ? 'email' : 'text'}
                   required
@@ -71,6 +72,9 @@ export function RequestAccessPage() {
           </Button>
         </form>
       )}
+      <p className="account-switch">
+        Already have an account? <Link className="text-link" to="/forgot-password">Reset your password</Link>
+      </p>
       <p className="account-switch">
         Need help? <Link className="text-link" to="/support">Contact support</Link>
         {' · '}<Link className="text-link" to="/login">Back to sign in</Link>

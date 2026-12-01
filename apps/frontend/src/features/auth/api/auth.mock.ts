@@ -24,6 +24,13 @@ export const mockAuth: AuthService = {
     await delay()
   },
 
+  async verifyPasswordReset() {
+    throw new AuthError('reset-code')
+  },
+  async completePasswordReset() {
+    throw new AuthError('reset-link')
+  },
+
   async acceptInvitation() {
     throw new AuthError('unavailable')
   },

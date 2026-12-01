@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
 import {
-  AccessQueuePage, AuthBrandPanel, AuthInfoPage, LoginPage, PasswordResetPage,
+  AccessQueuePage, AuthBrandPanel, AuthInfoPage, CompletePasswordResetPage, LoginPage, PasswordResetPage,
   RequestAccessPage, SessionPage, SignupPage,
 } from '../features/auth'
 import AuthLayout from '../layouts/auth-layout'
@@ -14,6 +14,8 @@ function AuthShell() {
       '/signup': 'Activate account',
       '/request-access': 'Request access',
       '/workspace/access-requests': 'Access requests',
+      '/forgot-password': 'Forgot password',
+      '/reset-password': 'Reset password',
     }
     document.title = `${titles[pathname] ?? 'Sign in'} · Campus360`
     const heading = document.querySelector('main h1')
@@ -65,10 +67,11 @@ export default function Router() {
           <Route path="/request-access" element={<RequestAccessPage />} />
           <Route path="/register" element={<Navigate to="/signup" replace />} />
           <Route path="/forgot-password" element={<PasswordResetPage />} />
+          <Route path="/reset-password" element={<CompletePasswordResetPage />} />
           <Route path="/support" element={<AuthInfoPage
             heading="Contact support"
             description="For help signing in or requesting an invitation, contact your institution’s IT help desk or Campus360 administrator."
-            resources={getSupportContacts()}
+            resources={[{ href: '/forgot-password', label: 'Reset your password' }, ...getSupportContacts()]}
           />} />
           <Route path="/privacy" element={<AuthInfoPage
             heading="Privacy policy"

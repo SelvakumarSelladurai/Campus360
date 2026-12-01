@@ -25,9 +25,11 @@ The frontend calls the same origin by default. Vite forwards `/api` to port
 - `GET /api/auth/session` reads the cookie and returns `{ user, memberships }`
   or HTTP 401. The workspace routes use it to restore a session after refresh.
 - `POST /api/auth/logout` revokes the server session and clears the cookie.
-- `POST /api/auth/password-reset` receives `{ email }` and returns a generic
-  success status regardless of account existence. The server sends and
-  verifies expiring reset links.
+- `POST /api/auth/password-reset` receives `{ email }` and returns HTTP 202
+  regardless of account existence. Enter the emailed code on `/forgot-password`.
+  `POST /api/auth/password-reset/verify` exchanges the code for a reset token.
+  `POST /api/auth/password-reset/complete` consumes the token and revokes
+  existing sessions when the new password is saved.
 - `POST /api/auth/invitations/accept` receives `{ token, name, password }`.
   The backend creates the account and membership from the invitation and returns
   HTTP 204. An unavailable invite returns HTTP 410. The signup page reads the
@@ -40,7 +42,7 @@ The frontend calls the same origin by default. Vite forwards `/api` to port
   tenant membership and authorization on the server. If the API is on a
   different origin, configure credentialed CORS for the frontend origin.
 
-Password reset and institution switching are pending. The frontend stores no
+Institution switching is pending. The frontend stores no
 password or session token and leaves
 session lifetime to the server. Serve `index.html` for frontend routes when
 deploying. Set the HTTPS support, privacy, and terms destinations listed in

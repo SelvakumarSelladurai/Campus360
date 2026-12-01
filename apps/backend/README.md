@@ -34,6 +34,15 @@ Local development accepts both `http://localhost:5173` and
 - `GET /api/auth/session` returns the signed-in account and memberships, or
   HTTP 401 when the session is missing, revoked, or expired.
 - `POST /api/auth/logout` revokes the token and clears the cookie.
+- `POST /api/auth/password-reset` receives `{ email }` and returns HTTP 202
+  without revealing whether the account exists. It emails an eight-digit code
+  that expires after 10 minutes and allows five verification attempts.
+- `POST /api/auth/password-reset/verify` receives `{ email, code }` and exchanges
+  a valid code for a one-time password reset token.
+- `POST /api/auth/password-reset/complete` receives `{ token, password }`.
+  It returns HTTP 204 after updating the password and revoking all existing
+  sessions and reset tokens for the account. An expired or used link returns
+  HTTP 410.
 - `POST /api/auth/invitations/accept` receives `{ token, name, password }` and
   returns HTTP 204 on activation. HTTP 410 means the invitation is unavailable.
 - `POST /api/auth/access-requests` receives `{ name, email, institution }` and
@@ -65,6 +74,16 @@ requires authentication. The relay must support STARTTLS. Keep the mail
 credentials in the backend environment. Failed deliveries stay in the queue
 so administrators can retry. A retry replaces the previous unused invite.
 
+## Try password reset
+
+Open `http://localhost:5173/forgot-password` and enter the email address of a
+seeded user. With SMTP disabled in local HTTP mode, open the reset message in
+`data/mail/*.eml`. Enter the eight-digit code on the same page within
+10 minutes, then set a new password.
+After completing the reset, sign in again on each device. Only token digests
+are stored in SQLite. Treat the local mailbox as private because its messages
+contain usable links.
+
 ## Try an invitation
 
 With the local demo institution seeded and both servers running, issue a link
@@ -93,4 +112,4 @@ FastAPI, and set `CAMPUS360_ORIGIN` to the exact public origin. Leave
 `CAMPUS360_LOCAL_HTTP` unset to keep Secure cookies. Login, logout, and
 activation require the configured browser Origin. Apply rate limiting before a
 public rollout. Production database migrations, deployment-specific SMTP
-configuration, password reset, and institution switching remain pending.
+configuration, and institution switching remain pending.

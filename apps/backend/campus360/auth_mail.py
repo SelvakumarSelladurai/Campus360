@@ -6,7 +6,7 @@ from pathlib import Path
 from secrets import token_hex
 
 
-def invitation_sender(*, origin: str, database: Path, local: bool):
+def auth_mail_sender(*, database: Path, local: bool):
     smtp_host = os.getenv("CAMPUS360_SMTP_HOST")
     sender = os.getenv("CAMPUS360_SMTP_FROM")
     if smtp_host and not sender:
@@ -14,16 +14,12 @@ def invitation_sender(*, origin: str, database: Path, local: bool):
     if not smtp_host and not local:
         return None
 
-    def deliver(email: str, institution: str, token: str):
+    def deliver(email: str, subject: str, body: str):
         message = EmailMessage()
         message["From"] = sender or "campus360@example.test"
         message["To"] = email
-        message["Subject"] = "Your Campus360 invitation"
-        message.set_content(
-            f"Your request to join {institution} on Campus360 was approved.\n\n"
-            f"Set your password using this one-time link, which expires in 24 hours:\n"
-            f"{origin}/signup#invite={token}\n"
-        )
+        message["Subject"] = subject
+        message.set_content(body)
         if smtp_host:
             with smtplib.SMTP(smtp_host, int(os.getenv("CAMPUS360_SMTP_PORT", "587")), timeout=8) as connection:
                 connection.starttls(context=ssl.create_default_context())

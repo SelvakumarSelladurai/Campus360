@@ -1,4 +1,5 @@
 import { apiFetch } from '../../../services/api-client'
+import { z } from 'zod'
 import { accessQueueSchema, activeSessionSchema, sessionResponseSchema } from '../auth.schema'
 import type { AuthFailure, AuthService } from '../auth.types'
 
@@ -46,7 +47,25 @@ const serverAuth: AuthService = {
   async requestPasswordReset(email) {
     const response = await post('api/auth/password-reset', { email })
     if (response.status === 429) throw new AuthError('rate-limited')
+    if (response.status !== 202) throw new AuthError('unavailable')
+  },
+
+  async verifyPasswordReset(email, code) {
+    const response = await post('api/auth/password-reset/verify', { email, code })
+    if (response.status === 410) throw new AuthError('reset-code')
+    if (response.status === 429) throw new AuthError('rate-limited')
     if (!response.ok) throw new AuthError('unavailable')
+    const result = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) })
+      .safeParse(await response.json().catch(() => null))
+    if (!result.success) throw new AuthError('unavailable')
+    return result.data.token
+  },
+
+  async completePasswordReset(token, password) {
+    const response = await post('api/auth/password-reset/complete', { token, password })
+    if (response.status === 410) throw new AuthError('reset-link')
+    if (response.status === 429) throw new AuthError('rate-limited')
+    if (response.status !== 204) throw new AuthError('unavailable')
   },
 
   async acceptInvitation(token, details) {
@@ -76,6 +95,8 @@ export const authService: AuthService =
     ? {
         signIn: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.signIn(...args)),
         requestPasswordReset: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.requestPasswordReset(...args)),
+        verifyPasswordReset: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.verifyPasswordReset(...args)),
+        completePasswordReset: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.completePasswordReset(...args)),
         acceptInvitation: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.acceptInvitation(...args)),
         getSession: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.getSession(...args)),
         signOut: () => import('./auth.mock').then(({ mockAuth }) => mockAuth.signOut()),
@@ -115,6 +136,8 @@ export function getAuthErrorMessage(error: unknown) {
   const messages: Record<AuthFailure, string> = {
     credentials: 'The email address or password is incorrect.',
     invitation: 'This invitation is unavailable. Ask your institution for a new link.',
+    'reset-code': 'This code is incorrect, expired, or out of attempts. Check the code or request a new one.',
+    'reset-link': 'This password reset has expired or already been used. Start a new reset.',
     network: 'We couldn’t connect. Check your connection and try again.',
     unavailable: 'Campus360 is temporarily unavailable. Please try again shortly.',
     'rate-limited': 'Too many attempts. Please wait a moment and try again.',
