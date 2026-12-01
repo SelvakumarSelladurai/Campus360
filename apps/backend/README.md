@@ -36,6 +36,9 @@ Local development accepts both `http://localhost:5173` and
 - `POST /api/auth/session/institution` receives `{ institutionId }`. The server
   checks membership before saving the choice in the current session. Accounts
   with a single membership enter that institution automatically.
+- `GET /api/workspace/dashboard` returns member counts by role, open and approved
+  access request totals, and the five most recent requests. Access is limited to
+  administrators of the institution selected in the session.
 - `POST /api/auth/logout` revokes the token and clears the cookie.
 - `POST /api/auth/password-reset` receives `{ email }` and returns HTTP 202
   without revealing whether the account exists. It emails an eight-digit code

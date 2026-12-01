@@ -53,6 +53,7 @@ class AuthStore:
                     role TEXT NOT NULL,
                     PRIMARY KEY (user_id, institution_id)
                 );
+                CREATE INDEX IF NOT EXISTS memberships_institution_role ON memberships(institution_id, role);
                 CREATE TABLE IF NOT EXISTS sessions (
                     digest TEXT PRIMARY KEY,
                     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -103,6 +104,8 @@ class AuthStore:
                 );
                 CREATE INDEX IF NOT EXISTS access_requests_queue
                     ON access_requests(institution_id, status, created_at);
+                CREATE INDEX IF NOT EXISTS access_requests_recent
+                    ON access_requests(institution_id, created_at DESC, id DESC);
             """)
 
     def find_user(self, email: str):
@@ -330,6 +333,39 @@ class AuthStore:
                     AND NOT EXISTS (SELECT 1 FROM users WHERE email = ?)
                 ON CONFLICT(email, institution_id) DO NOTHING
             """, (name, email, int(time()), institution, institution, email))
+
+    def administrator_dashboard(self, actor_id: int, institution_id: int):
+        with self.connect() as db:
+            db.execute("BEGIN")
+            allowed = db.execute("""
+                SELECT 1 FROM memberships
+                WHERE user_id = ? AND institution_id = ? AND role = 'administrator'
+            """, (actor_id, institution_id)).fetchone()
+            if allowed is None:
+                return None
+
+            roles = db.execute("""
+                SELECT role, COUNT(*) AS count FROM memberships
+                WHERE institution_id = ? GROUP BY role ORDER BY count DESC, role
+            """, (institution_id,)).fetchall()
+            requests = db.execute("""
+                SELECT status, COUNT(*) AS count FROM access_requests
+                WHERE institution_id = ? AND status IN ('pending', 'sending', 'failed', 'approved')
+                GROUP BY status
+            """, (institution_id,)).fetchall()
+            recent = db.execute("""
+                SELECT id, name, email, status, created_at AS createdAt
+                FROM access_requests WHERE institution_id = ? ORDER BY created_at DESC, id DESC LIMIT 5
+            """, (institution_id,)).fetchall()
+
+        counts = {row["status"]: row["count"] for row in requests}
+        return {
+            "memberCount": sum(row["count"] for row in roles),
+            "openRequestCount": sum(counts.get(status, 0) for status in ("pending", "sending", "failed")),
+            "approvedRequestCount": counts.get("approved", 0),
+            "roles": [dict(row) for row in roles],
+            "recentRequests": [dict(row) for row in recent],
+        }
 
     def access_queue(self, actor_id: int, institution_id: int):
         with self.connect() as db:

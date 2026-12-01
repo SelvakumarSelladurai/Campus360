@@ -4,18 +4,10 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(auth): add same-page password reset with email verification">
+    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(auth): add institution selection and workspace switching">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/backend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/store.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/store.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/app/router.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/app/router.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.api.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.mock.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.mock.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.schema.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.schema.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.types.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.types.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -45,6 +37,10 @@
               <option name="branches">
                 <list>
                   <RecentBranch>
+                    <option name="branchName" value="feature/admin-dashboard" />
+                    <option name="lastUsedInstant" value="1796149502" />
+                  </RecentBranch>
+                  <RecentBranch>
                     <option name="branchName" value="feature/institution-switching" />
                     <option name="lastUsedInstant" value="1796145314" />
                   </RecentBranch>
@@ -59,10 +55,6 @@
                   <RecentBranch>
                     <option name="branchName" value="feature/authentication" />
                     <option name="lastUsedInstant" value="1796062211" />
-                  </RecentBranch>
-                  <RecentBranch>
-                    <option name="branchName" value="feature/campus360-login" />
-                    <option name="lastUsedInstant" value="1796061849" />
                   </RecentBranch>
                 </list>
               </option>
@@ -154,7 +146,7 @@
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "SONARLINT_PRECOMMIT_ANALYSIS": "true",
-    "git-widget-placeholder": "feature/institution-switching",
+    "git-widget-placeholder": "feature/admin-dashboard",
     "node.js.detected.package.eslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
     "node.js.selected.package.tslint": "(autodetect)",
@@ -201,7 +193,7 @@
       <workItem from="1796130969234" duration="2319000" />
       <workItem from="1796135172259" duration="334000" />
       <workItem from="1796135520346" duration="584000" />
-      <workItem from="1796141924546" duration="3568000" />
+      <workItem from="1796141924546" duration="4354000" />
     </task>
     <task id="LOCAL-00003" summary="feat(auth): add same-page password reset with email verification">
       <option name="closed" value="true" />
@@ -211,7 +203,15 @@
       <option name="project" value="LOCAL" />
       <updated>1796145101000</updated>
     </task>
-    <option name="localTasksCounter" value="4" />
+    <task id="LOCAL-00004" summary="feat(auth): add institution selection and workspace switching">
+      <option name="closed" value="true" />
+      <created>1796148505931</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1796148505931</updated>
+    </task>
+    <option name="localTasksCounter" value="5" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -221,6 +221,7 @@
     <MESSAGE value="feat(auth): implement backend login and session management" />
     <MESSAGE value="feat(auth): add access requests and invitation-based activation" />
     <MESSAGE value="feat(auth): add same-page password reset with email verification" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(auth): add same-page password reset with email verification" />
+    <MESSAGE value="feat(auth): add institution selection and workspace switching" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(auth): add institution selection and workspace switching" />
   </component>
 </project>

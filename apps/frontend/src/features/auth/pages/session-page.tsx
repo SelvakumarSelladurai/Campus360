@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
 import { Spinner } from '../../../components/ui/spinner'
+import AuthLayout from '../../../layouts/auth-layout'
+import { AdminDashboard } from '../../dashboard/admin-dashboard'
 import { authService, getAuthErrorMessage } from '../api/auth.api'
 import type { ActiveSession } from '../auth.types'
+import { AuthBrandPanel } from '../components/auth-brand-panel'
 
 type SessionState =
   | { status: 'loading' }
@@ -66,9 +69,22 @@ export function SessionPage({ institutionSelection = false }: { institutionSelec
   if (session && !institutionSelection && canSwitch && !active) {
     return <Navigate to="/select-institution" replace />
   }
+  if (session && !institutionSelection && active?.role === 'administrator') {
+    return (
+      <AdminDashboard
+        key={active.id}
+        institution={active}
+        user={session.user}
+        canSwitch={canSwitch}
+        signingOut={signingOut}
+        signOutError={actionError}
+        onSignOut={() => void signOut()}
+      />
+    )
+  }
   const busy = selecting !== null || signingOut
 
-  return (
+  const card = (
     <section className="auth-card" aria-labelledby="session-heading">
       <header className="auth-intro">
         <h1 id="session-heading">{institutionSelection ? 'Choose an institution' : active?.name ?? 'Institution workspace'}</h1>
@@ -115,9 +131,6 @@ export function SessionPage({ institutionSelection = false }: { institutionSelec
           {institutionSelection && active && (
             <Link className="text-link" to="/workspace">Back to current workspace</Link>
           )}
-          {!institutionSelection && active?.role === 'administrator' && (
-            <Link className="btn btn-outline min-h-[50px]" to="/workspace/access-requests">Review access requests</Link>
-          )}
           {actionError && <p className="form-error" role="alert">{actionError}</p>}
           <Button onClick={signOut} disabled={busy}>
             {signingOut ? <><Spinner /> Signing out…</> : 'Sign out'}
@@ -126,4 +139,6 @@ export function SessionPage({ institutionSelection = false }: { institutionSelec
       )}
     </section>
   )
+
+  return institutionSelection ? card : <AuthLayout brandPanel={<AuthBrandPanel />}>{card}</AuthLayout>
 }

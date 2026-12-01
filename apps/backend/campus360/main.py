@@ -85,6 +85,28 @@ class InstitutionSelection(BaseModel):
     institutionId: int = Field(strict=True, gt=0, le=9_007_199_254_740_991)
 
 
+class DashboardRole(BaseModel):
+    role: str
+    count: int
+
+
+class DashboardRequest(BaseModel):
+    id: int
+    name: str
+    email: str
+    status: Literal["pending", "sending", "failed", "approved", "declined"]
+    createdAt: int
+
+
+class AdministratorDashboard(BaseModel):
+    institutionId: int
+    memberCount: int
+    openRequestCount: int
+    approvedRequestCount: int
+    roles: list[DashboardRole]
+    recentRequests: list[DashboardRequest]
+
+
 def create_app(
     database: Path,
     *,
@@ -110,7 +132,7 @@ def create_app(
     @app.middleware("http")
     async def prevent_auth_caching(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith("/api/auth/"):
+        if request.url.path.startswith(("/api/auth/", "/api/workspace/")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -122,7 +144,7 @@ def create_app(
         if request.headers.get("origin") not in allowed_origins:
             raise HTTPException(status_code=403, detail="Invalid request origin.")
 
-    def require_access_admin(request: Request):
+    def require_institution_admin(request: Request):
         session = current_session(request)
         active = session["activeInstitution"]
         if active is None or active["role"] != "administrator":
@@ -162,6 +184,14 @@ def create_app(
         if not store.select_institution(token, details.institutionId):
             raise HTTPException(status_code=403, detail="Institution access denied.")
         return current_session(request)
+
+    @app.get("/api/workspace/dashboard", response_model=AdministratorDashboard)
+    def get_administrator_dashboard(request: Request):
+        actor, institution = require_institution_admin(request)
+        overview = store.administrator_dashboard(actor, institution)
+        if overview is None:
+            raise HTTPException(status_code=403, detail="Administrator access required.")
+        return {"institutionId": institution, **overview}
 
     @app.post("/api/auth/invitations/accept", status_code=204)
     def accept_invitation(details: InvitationAcceptance, request: Request):
@@ -221,12 +251,12 @@ def create_app(
 
     @app.get("/api/auth/access-requests")
     def list_access_requests(request: Request):
-        return store.access_queue(*require_access_admin(request))
+        return store.access_queue(*require_institution_admin(request))
 
     @app.post("/api/auth/access-requests/{request_id}/approve", status_code=204)
     def approve_access_request(request_id: int, details: ApproveAccess, request: Request):
         require_origin(request)
-        actor, institution = require_access_admin(request)
+        actor, institution = require_institution_admin(request)
         if deliver_mail is None:
             raise HTTPException(status_code=503, detail="Invitation delivery is unavailable.")
         item = store.review_access(actor, institution, request_id, details.role)
@@ -249,7 +279,7 @@ def create_app(
     @app.post("/api/auth/access-requests/{request_id}/decline", status_code=204)
     def decline_access_request(request_id: int, request: Request):
         require_origin(request)
-        actor, institution = require_access_admin(request)
+        actor, institution = require_institution_admin(request)
         if store.review_access(actor, institution, request_id, None) is None:
             raise HTTPException(status_code=409, detail="This request cannot be declined.")
         return Response(status_code=204)

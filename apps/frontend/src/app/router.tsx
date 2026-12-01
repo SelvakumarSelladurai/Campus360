@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useMatch } from 'react-router'
 import {
   AccessQueuePage, AuthBrandPanel, AuthInfoPage, CompletePasswordResetPage, LoginPage, PasswordResetPage,
   RequestAccessPage, SessionPage, SignupPage,
@@ -8,6 +8,7 @@ import AuthLayout from '../layouts/auth-layout'
 
 function AuthShell() {
   const { pathname } = useLocation()
+  const workspace = useMatch('/workspace')
 
   useLayoutEffect(() => {
     const titles: Record<string, string> = {
@@ -27,7 +28,7 @@ function AuthShell() {
     }
   }, [pathname])
 
-  return <AuthLayout brandPanel={<AuthBrandPanel />}><Outlet /></AuthLayout>
+  return workspace ? <Outlet /> : <AuthLayout brandPanel={<AuthBrandPanel />}><Outlet /></AuthLayout>
 }
 
 function getResource(value: string | undefined, label: string) {
