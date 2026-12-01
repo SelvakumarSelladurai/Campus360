@@ -29,9 +29,12 @@ export const sessionResponseSchema = z.object({
   next: z.enum(['workspace', 'institution-selection']),
 })
 
+const membershipSchema = z.object({ id: z.number(), name: z.string(), role: z.string() })
+
 export const activeSessionSchema = z.object({
   user: z.object({ id: z.number(), name: z.string(), email: z.string() }),
-  memberships: z.array(z.object({ id: z.number(), name: z.string(), role: z.string() })),
+  memberships: z.array(membershipSchema),
+  activeInstitution: membershipSchema.nullable(),
 })
 
 export const accessRequestSchema = emailSchema.extend({

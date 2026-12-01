@@ -5,7 +5,7 @@ export type LoginCredentials = z.infer<typeof loginSchema>
 export type SignupDetails = z.infer<typeof signupSchema>
 export type SessionResponse = z.infer<typeof sessionResponseSchema>
 export type ActiveSession = z.infer<typeof activeSessionSchema>
-export type AuthFailure = 'credentials' | 'invitation' | 'reset-code' | 'reset-link' | 'network' | 'unavailable' | 'rate-limited'
+export type AuthFailure = 'credentials' | 'institution' | 'invitation' | 'reset-code' | 'reset-link' | 'network' | 'unavailable' | 'rate-limited'
 
 export interface AuthService {
   signIn(credentials: LoginCredentials, signal?: AbortSignal): Promise<SessionResponse>
@@ -14,5 +14,6 @@ export interface AuthService {
   completePasswordReset(token: string, password: string): Promise<void>
   acceptInvitation(token: string, details: SignupDetails): Promise<void>
   getSession(signal?: AbortSignal): Promise<ActiveSession | null>
+  selectInstitution(institutionId: number): Promise<ActiveSession | null>
   signOut(): Promise<void>
 }

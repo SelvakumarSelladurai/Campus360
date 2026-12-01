@@ -4,12 +4,9 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(auth): add access requests and invitation-based activation">
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.local.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
+    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(auth): add same-page password reset with email verification">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/invitation_mail.py" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/store.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/store.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/README.md" afterDir="false" />
@@ -18,11 +15,7 @@
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.mock.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.mock.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.schema.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.schema.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.types.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.types.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/index.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/password-reset-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/password-reset-page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/request-access-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/request-access-page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/signup-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/signup-page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/styles/globals.css" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/styles/globals.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -52,6 +45,10 @@
               <option name="branches">
                 <list>
                   <RecentBranch>
+                    <option name="branchName" value="feature/institution-switching" />
+                    <option name="lastUsedInstant" value="1796145314" />
+                  </RecentBranch>
+                  <RecentBranch>
                     <option name="branchName" value="feature/auth-password-reset" />
                     <option name="lastUsedInstant" value="1796064837" />
                   </RecentBranch>
@@ -66,10 +63,6 @@
                   <RecentBranch>
                     <option name="branchName" value="feature/campus360-login" />
                     <option name="lastUsedInstant" value="1796061849" />
-                  </RecentBranch>
-                  <RecentBranch>
-                    <option name="branchName" value="dev" />
-                    <option name="lastUsedInstant" value="1796061848" />
                   </RecentBranch>
                 </list>
               </option>
@@ -154,23 +147,23 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;SONARLINT_PRECOMMIT_ANALYSIS&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;feature/auth-password-reset&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
-    &quot;studio.ml.bot.history.legacyLocationsMigrated&quot;: &quot;true&quot;,
-    &quot;ts.external.directory.path&quot;: &quot;/Users/selvakumar/Projects/Production_Product/Campus360/apps/frontend/node_modules/typescript/lib&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "SONARLINT_PRECOMMIT_ANALYSIS": "true",
+    "git-widget-placeholder": "feature/institution-switching",
+    "node.js.detected.package.eslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "studio.ml.bot.history.legacyLocationsMigrated": "true",
+    "ts.external.directory.path": "/Users/selvakumar/Projects/Production_Product/Campus360/apps/frontend/node_modules/typescript/lib"
   }
-}</component>
+}]]></component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -208,9 +201,17 @@
       <workItem from="1796130969234" duration="2319000" />
       <workItem from="1796135172259" duration="334000" />
       <workItem from="1796135520346" duration="584000" />
-      <workItem from="1796141924546" duration="1196000" />
+      <workItem from="1796141924546" duration="3568000" />
     </task>
-    <option name="localTasksCounter" value="3" />
+    <task id="LOCAL-00003" summary="feat(auth): add same-page password reset with email verification">
+      <option name="closed" value="true" />
+      <created>1796145101000</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1796145101000</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -219,6 +220,7 @@
   <component name="VcsManagerConfiguration">
     <MESSAGE value="feat(auth): implement backend login and session management" />
     <MESSAGE value="feat(auth): add access requests and invitation-based activation" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(auth): add access requests and invitation-based activation" />
+    <MESSAGE value="feat(auth): add same-page password reset with email verification" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(auth): add same-page password reset with email verification" />
   </component>
 </project>

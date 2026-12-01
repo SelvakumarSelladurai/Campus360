@@ -59,6 +59,10 @@ class AuthStore:
                     expires_at INTEGER NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
+                CREATE TABLE IF NOT EXISTS session_institutions (
+                    session_digest TEXT PRIMARY KEY REFERENCES sessions(digest) ON DELETE CASCADE,
+                    institution_id INTEGER NOT NULL REFERENCES institutions(id) ON DELETE CASCADE
+                );
                 CREATE TABLE IF NOT EXISTS password_resets (
                     digest TEXT PRIMARY KEY,
                     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -120,17 +124,23 @@ class AuthStore:
             db.execute("DELETE FROM sessions WHERE expires_at <= ?", (now,))
             if previous_token:
                 db.execute("DELETE FROM sessions WHERE digest = ?", (token_digest(previous_token),))
+            digest = token_digest(token)
             db.execute(
                 "INSERT INTO sessions (digest, user_id, expires_at) VALUES (?, ?, ?)",
-                (token_digest(token), user_id, now + SESSION_DURATION),
+                (digest, user_id, now + SESSION_DURATION),
             )
+            db.execute("""
+                INSERT INTO session_institutions (session_digest, institution_id)
+                SELECT ?, MIN(institution_id) FROM memberships WHERE user_id = ? HAVING COUNT(*) = 1
+            """, (digest, user_id))
         return token
 
     def resolve_session(self, token: str):
         with self.connect() as db:
             user = db.execute("""
-                SELECT users.id, users.name, users.email
+                SELECT users.id, users.name, users.email, session_institutions.institution_id AS selected
                 FROM sessions JOIN users ON users.id = sessions.user_id
+                LEFT JOIN session_institutions ON session_institutions.session_digest = sessions.digest
                 WHERE sessions.digest = ? AND sessions.expires_at > ?
             """, (token_digest(token), int(time()))).fetchone()
             if user is None:
@@ -140,7 +150,26 @@ class AuthStore:
                 FROM memberships JOIN institutions ON institutions.id = memberships.institution_id
                 WHERE memberships.user_id = ? ORDER BY institutions.name, institutions.id
             """, (user["id"],)).fetchall()
-        return {"user": dict(user), "memberships": [dict(row) for row in memberships]}
+        memberships = [dict(row) for row in memberships]
+        active = next((item for item in memberships if item["id"] == user["selected"]), None)
+        if active is None and len(memberships) == 1:
+            active = memberships[0]
+        return {
+            "user": {key: user[key] for key in ("id", "name", "email")},
+            "memberships": memberships,
+            "activeInstitution": active,
+        }
+
+    def select_institution(self, token: str, institution_id: int) -> bool:
+        with self.connect() as db:
+            result = db.execute("""
+                INSERT INTO session_institutions (session_digest, institution_id)
+                SELECT s.digest, m.institution_id FROM sessions s
+                JOIN memberships m ON s.user_id = m.user_id
+                WHERE s.digest = ? AND s.expires_at > ? AND m.institution_id = ?
+                ON CONFLICT(session_digest) DO UPDATE SET institution_id = excluded.institution_id
+            """, (token_digest(token), int(time()), institution_id))
+            return result.rowcount == 1
 
     def revoke_session(self, token: str):
         with self.connect() as db:
@@ -302,7 +331,7 @@ class AuthStore:
                 ON CONFLICT(email, institution_id) DO NOTHING
             """, (name, email, int(time()), institution, institution, email))
 
-    def access_queue(self, actor_id: int):
+    def access_queue(self, actor_id: int, institution_id: int):
         with self.connect() as db:
             rows = db.execute("""
                 SELECT r.id, r.name, r.email, i.name AS institution, r.status, r.created_at,
@@ -310,13 +339,13 @@ class AuthStore:
                 FROM access_requests r JOIN institutions i ON i.id = r.institution_id
                 JOIN memberships m ON m.institution_id = r.institution_id
                 LEFT JOIN invitations v ON r.invitation_id = v.id
-                WHERE m.user_id = ? AND m.role = 'administrator'
+                WHERE m.user_id = ? AND m.role = 'administrator' AND r.institution_id = ?
                     AND r.status IN ('pending', 'sending', 'failed')
                 ORDER BY r.created_at, r.id LIMIT 100
-            """, (actor_id,)).fetchall()
+            """, (actor_id, institution_id)).fetchall()
         return [dict(row) for row in rows]
 
-    def review_access(self, actor_id: int, request_id: int, role: str | None):
+    def review_access(self, actor_id: int, institution_id: int, request_id: int, role: str | None):
         """Return a delivery job, or None when the request could not be reviewed."""
         now = int(time())
         with self.connect() as db:
@@ -325,9 +354,9 @@ class AuthStore:
                 SELECT r.*, i.name AS institution FROM access_requests r
                 JOIN institutions i ON i.id = r.institution_id
                 JOIN memberships m ON m.institution_id = r.institution_id
-                WHERE r.id = ? AND m.user_id = ? AND m.role = 'administrator'
+                WHERE r.id = ? AND m.user_id = ? AND m.role = 'administrator' AND r.institution_id = ?
                     AND (r.status IN ('pending', 'failed') OR (r.status = 'sending' AND r.sending_at <= ?))
-            """, (request_id, actor_id, now - 120)).fetchone()
+            """, (request_id, actor_id, institution_id, now - 120)).fetchone()
             if item is None:
                 return None
             if role is None:

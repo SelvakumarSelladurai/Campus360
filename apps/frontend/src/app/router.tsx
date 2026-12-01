@@ -14,6 +14,8 @@ function AuthShell() {
       '/signup': 'Activate account',
       '/request-access': 'Request access',
       '/workspace/access-requests': 'Access requests',
+      '/select-institution': 'Choose an institution',
+      '/workspace': 'Institution workspace',
       '/forgot-password': 'Forgot password',
       '/reset-password': 'Reset password',
     }

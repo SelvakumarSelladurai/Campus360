@@ -15,7 +15,8 @@ export function SessionPage({ institutionSelection = false }: { institutionSelec
   const [state, setState] = useState<SessionState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
-  const [logoutError, setLogoutError] = useState('')
+  const [selecting, setSelecting] = useState<number | null>(null)
+  const [actionError, setActionError] = useState('')
 
   useEffect(() => {
     const request = new AbortController()
@@ -32,28 +33,48 @@ export function SessionPage({ institutionSelection = false }: { institutionSelec
 
   async function signOut() {
     setSigningOut(true)
-    setLogoutError('')
+    setActionError('')
     try {
       await authService.signOut()
       await navigate('/login', { replace: true })
     } catch (error) {
-      setLogoutError(getAuthErrorMessage(error))
+      setActionError(getAuthErrorMessage(error))
     } finally {
       setSigningOut(false)
     }
   }
 
+  async function selectInstitution(id: number) {
+    setSelecting(id)
+    setActionError('')
+    try {
+      const session = await authService.selectInstitution(id)
+      setState({ status: 'ready', session })
+      if (session) await navigate('/workspace', { replace: true })
+    } catch (error) {
+      setActionError(getAuthErrorMessage(error))
+    } finally {
+      setSelecting(null)
+    }
+  }
+
   if (state.status === 'ready' && !state.session) return <Navigate to="/login" replace />
   const session = state.status === 'ready' ? state.session : null
-  if (session && institutionSelection !== (session.memberships.length > 1)) {
-    return <Navigate to={institutionSelection ? '/workspace' : '/select-institution'} replace />
+  const active = session?.activeInstitution
+  const canSwitch = (session?.memberships.length ?? 0) > 1
+  if (session && institutionSelection && !canSwitch) return <Navigate to="/workspace" replace />
+  if (session && !institutionSelection && canSwitch && !active) {
+    return <Navigate to="/select-institution" replace />
   }
+  const busy = selecting !== null || signingOut
 
   return (
     <section className="auth-card" aria-labelledby="session-heading">
       <header className="auth-intro">
-        <h1 id="session-heading">{institutionSelection ? 'Your institutions' : 'Institution workspace'}</h1>
-        {session && <p>Signed in as {session.user.name} ({session.user.email}).</p>}
+        <h1 id="session-heading">{institutionSelection ? 'Choose an institution' : active?.name ?? 'Institution workspace'}</h1>
+        {session && <p>{institutionSelection
+          ? 'Select the institution you want to work in.'
+          : `Signed in as ${session.user.name} (${session.user.email}).`}</p>}
       </header>
       {state.status === 'loading' && <p className="form-notice" role="status">Checking your session…</p>}
       {state.status === 'error' && (
@@ -67,17 +88,38 @@ export function SessionPage({ institutionSelection = false }: { institutionSelec
       )}
       {session && (
         <div className="auth-form">
-          {session.memberships.length > 0 ? (
-            <ul className="list-disc pl-5">
-              {session.memberships.map((membership) => <li key={membership.id}>{membership.name} · {membership.role}</li>)}
+          {institutionSelection ? (
+            <ul className="grid gap-3" aria-label="Your institutions">
+              {session.memberships.map((membership) => (
+                <li key={membership.id}>
+                  <button
+                    className="btn btn-outline h-auto min-h-[50px] w-full flex-col items-start gap-1 py-3 text-left whitespace-normal [overflow-wrap:anywhere]"
+                    disabled={busy}
+                    onClick={() => void selectInstitution(membership.id)}
+                  >
+                    <span>{membership.name}</span>
+                    <span className="text-sm font-normal">
+                      {selecting === membership.id ? 'Opening workspace…'
+                        : `${membership.role}${active?.id === membership.id ? ' · Current institution' : ''}`}
+                    </span>
+                  </button>
+                </li>
+              ))}
             </ul>
-          ) : <p>Your account has no institution membership. Contact your institution for access.</p>}
-          {institutionSelection && <p>Institution switching is pending workspace integration.</p>}
-          {session.memberships.some((membership) => membership.role === 'administrator') && (
+          ) : active
+            ? <p>Workspace role <strong>{active.role}</strong></p>
+            : <p>Your account has no institution membership. Contact your institution for access.</p>}
+          {!institutionSelection && canSwitch && (
+            <Link className="btn btn-outline min-h-[50px]" to="/select-institution">Switch institution</Link>
+          )}
+          {institutionSelection && active && (
+            <Link className="text-link" to="/workspace">Back to current workspace</Link>
+          )}
+          {!institutionSelection && active?.role === 'administrator' && (
             <Link className="btn btn-outline min-h-[50px]" to="/workspace/access-requests">Review access requests</Link>
           )}
-          {logoutError && <p className="form-error" role="alert">{logoutError}</p>}
-          <Button onClick={signOut} disabled={signingOut}>
+          {actionError && <p className="form-error" role="alert">{actionError}</p>}
+          <Button onClick={signOut} disabled={busy}>
             {signingOut ? <><Spinner /> Signing out…</> : 'Sign out'}
           </Button>
         </div>

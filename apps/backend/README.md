@@ -31,8 +31,11 @@ Local development accepts both `http://localhost:5173` and
 
 - `POST /api/auth/login` validates credentials, sets the session cookie and
   returns the next route based on the current memberships.
-- `GET /api/auth/session` returns the signed-in account and memberships, or
+- `GET /api/auth/session` returns the signed-in account, memberships, and active institution, or
   HTTP 401 when the session is missing, revoked, or expired.
+- `POST /api/auth/session/institution` receives `{ institutionId }`. The server
+  checks membership before saving the choice in the current session. Accounts
+  with a single membership enter that institution automatically.
 - `POST /api/auth/logout` revokes the token and clears the cookie.
 - `POST /api/auth/password-reset` receives `{ email }` and returns HTTP 202
   without revealing whether the account exists. It emails an eight-digit code
@@ -48,7 +51,7 @@ Local development accepts both `http://localhost:5173` and
 - `POST /api/auth/access-requests` receives `{ name, email, institution }` and
   returns HTTP 202. The institution is matched by name, and duplicate requests
   for the same email and institution are folded into the original request.
-- Institution administrators review their queue at `GET /api/auth/access-requests`
+- Institution administrators review the active institution’s queue at `GET /api/auth/access-requests`
   and use the corresponding `/{id}/approve` or `/{id}/decline` endpoints.
   Approval accepts a role and sends an expiring invitation.
 
@@ -112,4 +115,4 @@ FastAPI, and set `CAMPUS360_ORIGIN` to the exact public origin. Leave
 `CAMPUS360_LOCAL_HTTP` unset to keep Secure cookies. Login, logout, and
 activation require the configured browser Origin. Apply rate limiting before a
 public rollout. Production database migrations, deployment-specific SMTP
-configuration, and institution switching remain pending.
+configuration remain pending.

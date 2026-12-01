@@ -78,16 +78,27 @@ const serverAuth: AuthService = {
   async getSession(signal) {
     const response = await request('api/auth/session', { signal })
     if (response.status === 401) return null
-    if (!response.ok) throw new AuthError('unavailable')
-    const session = activeSessionSchema.safeParse(await response.json().catch(() => null))
-    if (!session.success) throw new AuthError('unavailable')
-    return session.data
+    return parseActiveSession(response)
+  },
+
+  async selectInstitution(institutionId) {
+    const response = await post('api/auth/session/institution', { institutionId })
+    if (response.status === 401) return null
+    if (response.status === 403) throw new AuthError('institution')
+    return parseActiveSession(response)
   },
 
   async signOut() {
     const response = await request('api/auth/logout', { method: 'POST' })
     if (response.status !== 204) throw new AuthError('unavailable')
   },
+}
+
+async function parseActiveSession(response: Response) {
+  if (!response.ok) throw new AuthError('unavailable')
+  const session = activeSessionSchema.safeParse(await response.json().catch(() => null))
+  if (!session.success) throw new AuthError('unavailable')
+  return session.data
 }
 
 export const authService: AuthService =
@@ -99,6 +110,7 @@ export const authService: AuthService =
         completePasswordReset: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.completePasswordReset(...args)),
         acceptInvitation: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.acceptInvitation(...args)),
         getSession: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.getSession(...args)),
+        selectInstitution: (...args) => import('./auth.mock').then(({ mockAuth }) => mockAuth.selectInstitution(...args)),
         signOut: () => import('./auth.mock').then(({ mockAuth }) => mockAuth.signOut()),
       }
     : serverAuth
@@ -135,6 +147,7 @@ export const accessRequests = {
 export function getAuthErrorMessage(error: unknown) {
   const messages: Record<AuthFailure, string> = {
     credentials: 'The email address or password is incorrect.',
+    institution: 'You no longer have access to this institution. Reload to see your available institutions.',
     invitation: 'This invitation is unavailable. Ask your institution for a new link.',
     'reset-code': 'This code is incorrect, expired, or out of attempts. Check the code or request a new one.',
     'reset-link': 'This password reset has expired or already been used. Start a new reset.',
