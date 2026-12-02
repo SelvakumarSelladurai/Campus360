@@ -6,6 +6,7 @@ import AuthLayout from '../../../layouts/auth-layout'
 import { AdminDashboard } from '../../dashboard/admin-dashboard'
 import { authService, getAuthErrorMessage } from '../api/auth.api'
 import type { ActiveSession } from '../auth.types'
+import { can, workspacePermissions, type WorkspaceView } from '../permissions'
 import { AuthBrandPanel } from '../components/auth-brand-panel'
 
 type SessionState =
@@ -15,7 +16,7 @@ type SessionState =
 
 export function SessionPage({ institutionSelection = false, view = 'overview' }: {
   institutionSelection?: boolean
-  view?: 'overview' | 'members'
+  view?: WorkspaceView
 }) {
   const navigate = useNavigate()
   const [state, setState] = useState<SessionState>({ status: 'loading' })
@@ -35,7 +36,7 @@ export function SessionPage({ institutionSelection = false, view = 'overview' }:
       },
     )
     return () => request.abort()
-  }, [attempt])
+  }, [attempt, view])
 
   async function signOut() {
     setSigningOut(true)
@@ -72,11 +73,12 @@ export function SessionPage({ institutionSelection = false, view = 'overview' }:
   if (session && !institutionSelection && canSwitch && !active) {
     return <Navigate to="/select-institution" replace />
   }
-  if (session && view === 'members' && active?.role !== 'administrator') return <Navigate to="/workspace" replace />
-  if (session && !institutionSelection && active?.role === 'administrator') {
+  if (session && active && !institutionSelection &&
+    (view !== 'overview' || Object.values(workspacePermissions).some((permission) => can(session.permissions, permission)))) {
     return (
       <AdminDashboard
         view={view}
+        permissions={session.permissions}
         key={active.id}
         institution={active}
         user={session.user}
@@ -87,6 +89,12 @@ export function SessionPage({ institutionSelection = false, view = 'overview' }:
       />
     )
   }
+  if (session && view !== 'overview') return <AuthLayout brandPanel={<AuthBrandPanel />}>
+    <section className="auth-card"><h1 className="text-2xl font-bold">Access denied</h1>
+      <p className="mt-2">An authorized institution membership is required for this page.</p>
+      <Link className="back-link text-link" to="/workspace">Back to workspace</Link>
+    </section>
+  </AuthLayout>
   const busy = selecting !== null || signingOut
 
   const card = (
@@ -121,14 +129,14 @@ export function SessionPage({ institutionSelection = false, view = 'overview' }:
                     <span>{membership.name}</span>
                     <span className="text-sm font-normal">
                       {selecting === membership.id ? 'Opening workspace…'
-                        : `${membership.role}${active?.id === membership.id ? ' · Current institution' : ''}`}
+                        : `${membership.roleName}${active?.id === membership.id ? ' · Current institution' : ''}`}
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
           ) : active
-            ? <p>Workspace role <strong>{active.role}</strong></p>
+            ? <p>Workspace role <strong>{active.roleName}</strong></p>
             : <p>Your account has no institution membership. Contact your institution for access.</p>}
           {!institutionSelection && canSwitch && (
             <Link className="btn btn-outline min-h-[50px]" to="/select-institution">Switch institution</Link>

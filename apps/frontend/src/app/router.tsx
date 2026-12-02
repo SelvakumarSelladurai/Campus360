@@ -1,15 +1,14 @@
 import { useLayoutEffect } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useMatch } from 'react-router'
 import {
-  AccessQueuePage, AuthBrandPanel, AuthInfoPage, CompletePasswordResetPage, LoginPage, PasswordResetPage,
+  AuthBrandPanel, AuthInfoPage, CompletePasswordResetPage, LoginPage, PasswordResetPage,
   RequestAccessPage, SessionPage, SignupPage,
 } from '../features/auth'
 import AuthLayout from '../layouts/auth-layout'
 
 function AuthShell() {
   const { pathname } = useLocation()
-  const workspace = useMatch('/workspace')
-  const members = useMatch('/workspace/members')
+  const workspace = useMatch('/workspace/*')
 
   useLayoutEffect(() => {
     const titles: Record<string, string> = {
@@ -19,6 +18,8 @@ function AuthShell() {
       '/select-institution': 'Choose an institution',
       '/workspace': 'Institution workspace',
       '/workspace/members': 'Members',
+      '/workspace/roles': 'Roles & Permissions',
+      '/workspace/audit-logs': 'Audit logs',
       '/forgot-password': 'Forgot password',
       '/reset-password': 'Reset password',
     }
@@ -30,7 +31,7 @@ function AuthShell() {
     }
   }, [pathname])
 
-  return workspace || members ? <Outlet /> : <AuthLayout brandPanel={<AuthBrandPanel />}><Outlet /></AuthLayout>
+  return workspace ? <Outlet /> : <AuthLayout brandPanel={<AuthBrandPanel />}><Outlet /></AuthLayout>
 }
 
 function getResource(value: string | undefined, label: string) {
@@ -91,7 +92,9 @@ export default function Router() {
           <Route path="/select-institution" element={<SessionPage institutionSelection />} />
           <Route path="/workspace" element={<SessionPage />} />
           <Route path="/workspace/members" element={<SessionPage view="members" />} />
-          <Route path="/workspace/access-requests" element={<AccessQueuePage />} />
+          <Route path="/workspace/roles" element={<SessionPage view="roles" />} />
+          <Route path="/workspace/audit-logs" element={<SessionPage view="audit" />} />
+          <Route path="/workspace/access-requests" element={<SessionPage view="requests" />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>

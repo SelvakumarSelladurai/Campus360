@@ -286,3 +286,5 @@
   .dashboard-member-table :is(th, td) { padding-inline: .4rem; }
   .dashboard-member-avatar { display: none; }
 }
+
+.rbac-dialog { width: min(38rem, calc(100vw - 2rem)); max-height: 90dvh; }

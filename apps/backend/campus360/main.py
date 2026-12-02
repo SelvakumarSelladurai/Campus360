@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from .auth_mail import auth_mail_sender
+from .rbac import AuthorizationError, RoleStore, audit
 from .store import AuthStore, passwords
 
 COOKIE = "campus360_session"
@@ -60,7 +61,7 @@ class AccessRequest(BaseModel):
 
 
 class ApproveAccess(BaseModel):
-    role: Literal["faculty", "student", "parent", "staff", "principal"]
+    role: Literal["faculty", "student", "parent", "staff", "principal", "hod"]
 
 
 class Account(BaseModel):
@@ -73,12 +74,31 @@ class Membership(BaseModel):
     id: int
     name: str
     role: str
+    roleName: str
 
 
 class Session(BaseModel):
     user: Account
     memberships: list[Membership]
     activeInstitution: Membership | None
+    permissions: list[str]
+
+
+class RoleDefinition(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    description: Annotated[str, StringConstraints(strip_whitespace=True, max_length=400)] = ""
+    permissions: list[Annotated[str, StringConstraints(max_length=80)]] = Field(max_length=30)
+
+
+class RoleUpdate(RoleDefinition):
+    version: int = Field(ge=1)
+
+
+class MemberUpdate(BaseModel):
+    role: str = Field(min_length=1, max_length=80)
+    suspended: bool
+    expectedRole: str = Field(min_length=1, max_length=80)
+    expectedSuspended: bool
 
 
 class InstitutionSelection(BaseModel):
@@ -125,6 +145,7 @@ def create_app(
         raise ValueError("HTTP cookies are only available for local development origins.")
 
     store = AuthStore(database)
+    roles = RoleStore(store)
     frontend_origin = origin or "http://localhost:5173"
     deliver_mail = auth_mail_sender(database=database, local=not secure_cookie) if origin or not secure_cookie else None
 
@@ -151,12 +172,25 @@ def create_app(
         if request.headers.get("origin") not in allowed_origins:
             raise HTTPException(status_code=403, detail="Invalid request origin.")
 
-    def require_institution_admin(request: Request):
+    @app.exception_handler(AuthorizationError)
+    async def authorization_failure(request: Request, error: AuthorizationError):
+        scope = getattr(request.state, "permission_scope", None)
+        if scope and error.status == 403:
+            actor, institution, permission = scope
+            with store.connect() as db:
+                audit(db, actor, institution, "authorization.denied", permission, {"method": request.method})
+        return JSONResponse({"detail": str(error)}, status_code=error.status)
+
+    def require_permission(request: Request, permission: str):
         session = current_session(request)
         active = session["activeInstitution"]
-        if active is None or active["role"] != "administrator":
-            raise HTTPException(status_code=403, detail="Administrator access required.")
-        return session["user"]["id"], active["id"]
+        if active is None:
+            raise AuthorizationError("An active institution membership is required.")
+        actor, institution = session["user"]["id"], active["id"]
+        request.state.permission_scope = (actor, institution, permission)
+        if permission not in session["permissions"]:
+            raise AuthorizationError("Permission required.")
+        return actor, institution
 
     @app.post("/api/auth/login", response_model=LoginResult)
     def login(details: LoginDetails, request: Request, response: Response):
@@ -200,17 +234,53 @@ def create_app(
         role: str = Query(default="", max_length=80),
         sort: Literal["name", "email", "role"] = "name",
         direction: Literal["asc", "desc"] = "asc",
+        status: Literal["", "active", "suspended"] = "",
     ):
-        actor, institution = require_institution_admin(request)
-        return store.member_directory(actor, institution, q.strip(), page, role, sort, direction)
+        actor, institution = require_permission(request, "members:read")
+        return store.member_directory(actor, institution, q.strip(), page, role, sort, direction, status)
 
     @app.get("/api/workspace/dashboard", response_model=AdministratorDashboard)
     def get_administrator_dashboard(request: Request):
-        actor, institution = require_institution_admin(request)
+        actor, institution = require_permission(request, "dashboard:read")
         overview = store.administrator_dashboard(actor, institution)
         if overview is None:
             raise HTTPException(status_code=403, detail="Administrator access required.")
         return {"institutionId": institution, **overview}
+
+    @app.get("/api/workspace/roles")
+    def list_roles(request: Request):
+        return roles.roles(*require_permission(request, "roles:manage"))
+
+    @app.post("/api/workspace/roles", status_code=201)
+    def create_role(details: RoleDefinition, request: Request):
+        require_origin(request)
+        actor, institution = require_permission(request, "roles:manage")
+        return {"id": roles.save(actor, institution, None, details.name, details.description, details.permissions, None)}
+
+    @app.put("/api/workspace/roles/{key}")
+    def update_role(key: str, details: RoleUpdate, request: Request):
+        require_origin(request)
+        actor, institution = require_permission(request, "roles:manage")
+        return {"id": roles.save(actor, institution, key, details.name, details.description, details.permissions, details.version)}
+
+    @app.delete("/api/workspace/roles/{key}", status_code=204)
+    def delete_role(key: str, request: Request, version: int = Query(ge=1)):
+        require_origin(request)
+        actor, institution = require_permission(request, "roles:manage")
+        roles.delete(actor, institution, key, version)
+        return Response(status_code=204)
+
+    @app.patch("/api/workspace/members/{member_id}", status_code=204)
+    def update_member(member_id: int, details: MemberUpdate, request: Request):
+        require_origin(request)
+        actor, institution = require_permission(request, "members:update")
+        roles.update_member(actor, institution, member_id, details.role, details.suspended,
+                            details.expectedRole, details.expectedSuspended)
+        return Response(status_code=204)
+
+    @app.get("/api/workspace/audit-logs")
+    def audit_logs(request: Request):
+        return roles.logs(*require_permission(request, "audit_logs:read"))
 
     @app.post("/api/auth/invitations/accept", status_code=204)
     def accept_invitation(details: InvitationAcceptance, request: Request):
@@ -270,12 +340,12 @@ def create_app(
 
     @app.get("/api/auth/access-requests")
     def list_access_requests(request: Request):
-        return store.access_queue(*require_institution_admin(request))
+        return store.access_queue(*require_permission(request, "access_requests:read"))
 
     @app.post("/api/auth/access-requests/{request_id}/approve", status_code=204)
     def approve_access_request(request_id: int, details: ApproveAccess, request: Request):
         require_origin(request)
-        actor, institution = require_institution_admin(request)
+        actor, institution = require_permission(request, "access_requests:approve")
         if deliver_mail is None:
             raise HTTPException(status_code=503, detail="Invitation delivery is unavailable.")
         item = store.review_access(actor, institution, request_id, details.role)
@@ -290,15 +360,15 @@ def create_app(
                 f"{frontend_origin}/signup#invite={item['token']}\n",
             )
         except (OSError, smtplib.SMTPException, ValueError, KeyError):
-            store.finish_access_delivery(request_id, item["invitation_id"], sent=False)
+            store.finish_access_delivery(request_id, item["invitation_id"], actor, institution, sent=False)
             raise HTTPException(status_code=503, detail="Invitation delivery failed.") from None
-        store.finish_access_delivery(request_id, item["invitation_id"], sent=True)
+        store.finish_access_delivery(request_id, item["invitation_id"], actor, institution, sent=True)
         return Response(status_code=204)
 
     @app.post("/api/auth/access-requests/{request_id}/decline", status_code=204)
     def decline_access_request(request_id: int, request: Request):
         require_origin(request)
-        actor, institution = require_institution_admin(request)
+        actor, institution = require_permission(request, "access_requests:reject")
         if store.review_access(actor, institution, request_id, None) is None:
             raise HTTPException(status_code=409, detail="This request cannot be declined.")
         return Response(status_code=204)

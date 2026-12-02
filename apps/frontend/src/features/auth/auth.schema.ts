@@ -29,12 +29,13 @@ export const sessionResponseSchema = z.object({
   next: z.enum(['workspace', 'institution-selection']),
 })
 
-const membershipSchema = z.object({ id: z.number(), name: z.string(), role: z.string() })
+const membershipSchema = z.object({ id: z.number(), name: z.string(), role: z.string(), roleName: z.string() })
 
 export const activeSessionSchema = z.object({
   user: z.object({ id: z.number(), name: z.string(), email: z.string() }),
   memberships: z.array(membershipSchema),
   activeInstitution: membershipSchema.nullable(),
+  permissions: z.array(z.string()),
 })
 
 export const accessRequestSchema = emailSchema.extend({
@@ -42,7 +43,7 @@ export const accessRequestSchema = emailSchema.extend({
   institution: z.string().trim().min(1, 'Enter your institution name.').max(160, 'Use 160 characters or fewer.'),
 })
 
-export const invitationRoles = ['faculty', 'student', 'parent', 'staff', 'principal'] as const
+export const invitationRoles = ['faculty', 'student', 'parent', 'staff', 'principal', 'hod'] as const
 
 export const accessQueueSchema = z.array(z.object({
   id: z.number(),

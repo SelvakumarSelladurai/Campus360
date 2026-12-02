@@ -136,3 +136,36 @@ access for the institution in the session.
 Member growth and period comparisons need membership join dates. Active member
 counts and engagement trends need an agreed activity definition and recorded
 events. Historical reviews and administrative activity need event timestamps.
+
+### Role-based access control
+
+Startup applies an idempotent SQLite migration that adds the permission catalog,
+system and custom roles, role-permission mappings, audit records and membership
+suspension status. Existing membership rows remain the single role assignment
+for each user and institution. Existing `administrator` assignments map to
+Campus Admin. The reserved Super Admin role requires trusted provisioning and
+has no implicit access to institutions where the user has no membership.
+Other system roles receive no administrative capabilities by default.
+
+`GET /api/auth/session` returns effective permissions for the active institution.
+Protected APIs re-evaluate permissions on each request. Suspending a membership
+removes that institution from the user's session view on the next request.
+Other institution memberships remain available.
+
+- `GET/POST /api/workspace/roles` lists the catalog and creates custom roles.
+- `PUT/DELETE /api/workspace/roles/{id}` requires the current role version.
+  Custom roles must be unassigned before deletion.
+- `PATCH /api/workspace/members/{id}` changes role and suspension state using the
+  expected current role and status to detect concurrent edits.
+- `GET /api/workspace/audit-logs` returns the latest 100 events for the active
+  institution. Events record IDs and changes. No passwords, codes or tokens are logged.
+
+Role administration and membership changes cannot be delegated through custom
+roles. Campus Admin assignments are managed explicitly and Super Admin
+assignments are protected. An administrator cannot change their own membership
+and the last Campus Admin cannot be removed or suspended through these APIs.
+
+Department and resource-owner policies require department and resource data.
+Member creation, deletion, campus settings and audit export are not exposed as
+permissions until those operations exist. Run the backend tests with
+`.venv/bin/python -m unittest discover -s tests -v` from `apps/backend`.

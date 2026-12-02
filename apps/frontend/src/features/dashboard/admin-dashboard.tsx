@@ -8,6 +8,9 @@ import { getDashboard, type DashboardOverview } from './dashboard.api'
 import { RequestActivity } from './request-activity'
 import { MemberDistribution } from './member-distribution'
 import { requestStatuses } from './analytics'
+import { AccessQueuePage } from '../auth/pages/access-queue-page'
+import { can, workspacePermissions, type WorkspaceView } from '../auth/permissions'
+import { AuditPage, RolesPage } from './roles-page'
 import { MemberDirectory } from './member-directory'
 import './dashboard.css'
 
@@ -33,8 +36,9 @@ function requestDate(timestamp: number) {
   return days >= 0 && days <= 7 ? relative.format(-days, 'day') : dates.format(timestamp * 1000)
 }
 
-export function AdminDashboard({ view, institution, user, canSwitch, signingOut, signOutError, onSignOut }: {
-  view: 'overview' | 'members'
+export function AdminDashboard({ view, permissions, institution, user, canSwitch, signingOut, signOutError, onSignOut }: {
+  view: WorkspaceView
+  permissions: readonly string[]
   institution: { id: number; name: string }
   user: { name: string; email: string }
   canSwitch: boolean
@@ -49,8 +53,11 @@ export function AdminDashboard({ view, institution, user, canSwitch, signingOut,
   const [collapsed, setCollapsed] = useState(false)
   const drawer = useRef<HTMLDialogElement>(null)
 
+  const allowed = can(permissions, workspacePermissions[view])
+  const canReview = can(permissions, workspacePermissions.requests)
+
   useEffect(() => {
-    if (view !== 'overview') return
+    if (view !== 'overview' || !allowed) return
     const request = new AbortController()
     getDashboard(institution.id, request.signal).then(
       (result) => {
@@ -69,7 +76,7 @@ export function AdminDashboard({ view, institution, user, canSwitch, signingOut,
       },
     )
     return () => request.abort()
-  }, [institution.id, revision, view])
+  }, [institution.id, revision, view, allowed])
 
   function reload() {
     if (state.status !== 'ready') setState({ status: 'loading' })
@@ -79,20 +86,27 @@ export function AdminDashboard({ view, institution, user, canSwitch, signingOut,
 
   if (state.status === 'sign-in') return <Navigate to="/login" replace />
   const overview = state.status === 'ready' ? state.overview : null
-  const isMembers = view === 'members'
+  const isOverview = view === 'overview'
+  const title = { overview: 'Overview', members: 'Members', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
   const links = [
-    { to: '/workspace', icon: LuLayoutDashboard, label: 'Overview', current: !isMembers },
-    { to: '/workspace/members', icon: LuUsersRound, label: 'Members', current: isMembers },
-    ...(state.status !== 'denied' ? [{ to: '/workspace/access-requests', icon: LuClipboardList, label: 'Access requests' }] : []),
-    ...(canSwitch ? [{ to: '/select-institution', icon: LuArrowDownUp, label: 'Switch institution' }] : []),
+    can(permissions, workspacePermissions.overview) && { to: '/workspace', icon: LuLayoutDashboard, label: 'Overview', current: isOverview },
+    can(permissions, workspacePermissions.members) && { to: '/workspace/members', icon: LuUsersRound, label: 'Members', current: view === 'members' },
+    canReview && { to: '/workspace/access-requests', icon: LuClipboardList, label: 'Access requests', current: view === 'requests' },
+    can(permissions, workspacePermissions.roles) && { to: '/workspace/roles', icon: LuCheck, label: 'Roles & Permissions', current: view === 'roles' },
+    can(permissions, workspacePermissions.audit) && { to: '/workspace/audit-logs', icon: LuClipboardList, label: 'Audit logs', current: view === 'audit' },
+    canSwitch && { to: '/select-institution', icon: LuArrowDownUp, label: 'Switch institution', current: false },
   ]
   const navigation = (
     <nav aria-label="Workspace" className="dashboard-nav">
-      {links.map(({ to, icon: Icon, label, current }) => (
+      {links.map((link) => {
+        if (!link) return null
+        const { to, icon: Icon, label, current } = link
+        return (
         <Link key={to} to={to} title={label} aria-label={label} aria-current={current ? 'page' : undefined} onClick={() => drawer.current?.close()}>
           <Icon aria-hidden="true" /><span>{label}</span>
         </Link>
-      ))}
+        )
+      })}
     </nav>
   )
 
@@ -139,17 +153,17 @@ export function AdminDashboard({ view, institution, user, canSwitch, signingOut,
           <div className="dashboard-top-actions">
             <button className="btn btn-sm btn-ghost dashboard-collapse-toggle" type="button" aria-pressed={collapsed} onClick={() => setCollapsed(!collapsed)}>Sidebar</button>
             <button className="btn btn-sm btn-outline dashboard-drawer-toggle" type="button" onClick={() => drawer.current?.showModal()}>Menu</button>
-            <nav aria-label="Breadcrumb"><Link className="text-link" to="/workspace">Administration</Link> / {isMembers ? 'Members' : 'Overview'}</nav>
+            <nav aria-label="Breadcrumb"><Link className="text-link" to="/workspace">Administration</Link> / {title}</nav>
           </div>
           <div className="dashboard-top-actions">
-            {!isMembers && overview && <details className="dashboard-menu"><summary>Notifications</summary>
+            {isOverview && canReview && overview && <details className="dashboard-menu"><summary>Notifications</summary>
               <div>{overview.openRequestCount ? <Link className="text-link" to="/workspace/access-requests">{overview.openRequestCount} open access requests</Link> : 'No open access requests.'}</div>
             </details>}
             <details className="dashboard-menu"><summary>Account</summary>
               <div><strong>{user.name}</strong><span>{user.email}</span><button type="button" className="btn btn-sm" disabled={signingOut} onClick={onSignOut}>Sign out</button></div>
             </details>
           </div>
-          {!isMembers && <div className="dashboard-top-actions">
+          {isOverview && allowed && <div className="dashboard-top-actions">
             {state.status === 'ready' && <time dateTime={state.updatedAt.toISOString()}>Updated {times.format(state.updatedAt)}</time>}
             <button type="button" className="btn btn-sm btn-outline" disabled={state.status === 'loading' || refreshing} onClick={reload}>
               <LuRefreshCw aria-hidden="true" /> {refreshing ? 'Refreshing…' : 'Refresh'}
@@ -159,16 +173,20 @@ export function AdminDashboard({ view, institution, user, canSwitch, signingOut,
         <div className="dashboard-body">
           <header className="dashboard-intro">
             <div>
-              <h1>{isMembers ? 'Members' : `Welcome, ${user.name}`}</h1>
-              <p>{isMembers ? institution.name : `Manage membership and access activity for ${institution.name}.`}</p>
+              <h1>{allowed ? isOverview ? `Welcome, ${user.name}` : title : 'Access denied'}</h1>
+              <p>{isOverview && allowed ? `Manage membership and access activity for ${institution.name}.` : institution.name}</p>
             </div>
-            {!isMembers && overview && <Link className="btn btn-primary dashboard-primary" to="/workspace/access-requests">
+            {isOverview && canReview && overview && <Link className="btn btn-primary dashboard-primary" to="/workspace/access-requests">
               Review access requests <LuArrowRight aria-hidden="true" />
             </Link>}
           </header>
 
           {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
-          {isMembers ? <MemberDirectory institutionId={institution.id} /> : <>
+          {!allowed ? <div className="dashboard-panel dashboard-message" role="alert">Your role does not grant access to this page.</div>
+            : view === 'members' ? <MemberDirectory institutionId={institution.id} canManage={can(permissions, 'members:update') && can(permissions, 'roles:manage')} />
+            : view === 'roles' ? <RolesPage canEdit={can(permissions, 'permissions:manage')} />
+            : view === 'audit' ? <AuditPage />
+            : view === 'requests' ? <div className="dashboard-panel dashboard-message"><AccessQueuePage permissions={permissions} /></div> : <>
           {state.status === 'loading' && (
             <div className="dashboard-loading" role="status">
               <span className="sr-only">Loading institution overview…</span>
@@ -199,9 +217,9 @@ export function AdminDashboard({ view, institution, user, canSwitch, signingOut,
                 <option value="7">Last 7 completed days</option><option value="30">Last 30 completed days</option>
               </select></label>
               <button className="btn btn-sm btn-outline" type="button" onClick={exportActivity}>Export activity CSV</button>
-              <Link className="btn btn-sm btn-outline" to="/workspace/members">View members</Link>
+              {can(permissions, workspacePermissions.members) && <Link className="btn btn-sm btn-outline" to="/workspace/members">View members</Link>}
             </div>
-            <DashboardData overview={overview} period={period} />
+            <DashboardData overview={overview} period={period} canReview={canReview} />
           </>}
           </>}
         </div>
@@ -210,7 +228,7 @@ export function AdminDashboard({ view, institution, user, canSwitch, signingOut,
   )
 }
 
-function DashboardData({ overview, period }: { overview: DashboardOverview; period: 7 | 30 }) {
+function DashboardData({ overview, period, canReview }: { overview: DashboardOverview; period: 7 | 30; canReview: boolean }) {
   const metrics = [
     { label: 'Total members', count: overview.memberCount, icon: LuUsersRound },
     { label: 'Open access requests', count: overview.openRequestCount, icon: LuClipboardList },
@@ -230,7 +248,7 @@ function DashboardData({ overview, period }: { overview: DashboardOverview; peri
         ))}
       </dl>
 
-      {overview.failedRequestCount > 0 && (
+      {canReview && overview.failedRequestCount > 0 && (
         <p className="dashboard-notice">
           <LuCircleAlert aria-hidden="true" />
           <span>{numbers.format(overview.failedRequestCount)} {overview.failedRequestCount === 1 ? 'invitation needs' : 'invitations need'} a delivery retry.</span>
@@ -243,7 +261,7 @@ function DashboardData({ overview, period }: { overview: DashboardOverview; peri
         <MemberDistribution roles={overview.roles} total={overview.memberCount} />
       </div>
 
-      <section className="dashboard-panel" aria-labelledby="dashboard-requests">
+      {canReview && <section className="dashboard-panel" aria-labelledby="dashboard-requests">
           <header className="dashboard-panel-header">
             <h2 id="dashboard-requests">Recent access requests</h2>
             <Link className="text-link dashboard-queue-link" to="/workspace/access-requests">
@@ -265,7 +283,7 @@ function DashboardData({ overview, period }: { overview: DashboardOverview; peri
               ))}
             </ul>
           ) : <p className="dashboard-message">No access requests yet.</p>}
-      </section>
+      </section>}
     </>
   )
 }

@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
 import { accessRequests, getAuthErrorMessage } from '../api/auth.api'
+import { can } from '../permissions'
 import { invitationRoles } from '../auth.schema'
 
 type Queue = Awaited<ReturnType<typeof accessRequests.list>>
 
-export function AccessQueuePage() {
+export function AccessQueuePage({ permissions }: { permissions: readonly string[] }) {
+  const approve = can(permissions, 'access_requests:approve')
+  const reject = can(permissions, 'access_requests:reject')
   const [state, setState] = useState<Queue | null>(null)
   const [revision, reload] = useState(0)
   const [busy, setBusy] = useState<number | null>(null)
@@ -69,18 +72,18 @@ export function AccessQueuePage() {
                   const role = new FormData(event.currentTarget).get('role')
                   if (typeof role === 'string' && role) void review(item.id, role)
                 }}>
-                  <label htmlFor={`role-${item.id}`}>Assign role</label>
+                  {approve && <><label htmlFor={`role-${item.id}`}>Assign role</label>
                   <select className="select mt-1 w-full" id={`role-${item.id}`} name="role" defaultValue={item.previous_role ?? ''} required>
                     <option value="" disabled>Choose a role</option>
                     {invitationRoles.map((role) => <option key={role} value={role}>{role}</option>)}
-                  </select>
+                  </select></>}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <Button type="submit" disabled={busy !== null}>
+                    {approve && <Button type="submit" disabled={busy !== null}>
                       {busy === item.id ? 'Processing…' : 'Approve and invite'}
-                    </Button>
-                    <button className="btn btn-ghost" type="button" disabled={busy !== null} onClick={() => void review(item.id, null)}>
+                    </Button>}
+                    {reject && <button className="btn btn-ghost" type="button" disabled={busy !== null} onClick={() => void review(item.id, null)}>
                       Decline
-                    </button>
+                    </button>}
                   </div>
                 </form>
               </li>
