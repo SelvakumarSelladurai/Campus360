@@ -305,3 +305,9 @@
 .settings-block legend { padding-inline: .35rem; font-weight: 650; }
 .settings-logo-preview { width: 8rem; height: 5rem; object-fit: contain; object-position: left center; }
 .dashboard-brand img { object-fit: contain; }
+
+.settings-save-dialog { width: min(28rem, calc(100vw - 2rem)); padding: clamp(1rem, 4vw, 1.6rem); border: 1px solid var(--dashboard-line); box-shadow: 0 18px 60px #11142f40; }
+.settings-save-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin-bottom: .85rem; border-radius: .7rem; background: var(--dashboard-accent-soft); color: var(--dashboard-accent); font-size: 1.25rem; }
+.settings-save-dialog h2 { font-size: 1.25rem; }
+.settings-save-dialog p { margin-top: .4rem; color: var(--dashboard-muted); }
+.settings-save-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .55rem; margin-top: 1.35rem; }

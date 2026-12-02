@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { LuSave } from 'react-icons/lu'
 import { Link } from 'react-router'
 import { apiFetch } from '../../services/api-client'
 import { invitationRoles } from '../auth/auth.schema'
@@ -36,6 +37,7 @@ function SettingsEditor({ initial, editable, canReadAudit, onSaved, onReload }: 
   const [category, setCategory] = useState<(typeof categories)[number]>('General')
   const [file, setFile] = useState<{ data: File; preview: string } | null>(null)
   const busyRef = useRef(false)
+  const saveDialog = useRef<HTMLDialogElement>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
   const [notice, setNotice] = useState('')
@@ -76,7 +78,6 @@ function SettingsEditor({ initial, editable, canReadAudit, onSaved, onReload }: 
 
   async function save() {
     if (busyRef.current || !editable || !dirty) return
-    if (!window.confirm('Save these institution settings?')) return
     busyRef.current = true
     setBusy(true)
     setFailure('')
@@ -135,7 +136,10 @@ function SettingsEditor({ initial, editable, canReadAudit, onSaved, onReload }: 
         {canReadAudit && <Link className="btn btn-sm btn-ghost" to="/workspace/audit-logs">Audit history</Link>}
       </nav>
     </header>
-    <form className="dashboard-message grid gap-4" onSubmit={(event) => { event.preventDefault(); void save() }}>
+    <form className="dashboard-message grid gap-4" onSubmit={(event) => {
+      event.preventDefault()
+      if (editable && dirty && !busyRef.current && !saveDialog.current?.open) saveDialog.current?.showModal()
+    }}>
       <h2 id="settings-section" className="text-xl font-bold">{category}</h2>
       {notice && <p className="form-notice" role="status">{notice}</p>}
       {failure && <p className="form-error" role="alert">{failure}</p>}
@@ -208,7 +212,7 @@ function SettingsEditor({ initial, editable, canReadAudit, onSaved, onReload }: 
         </>}
       </fieldset>
       {editable && <footer className="flex flex-wrap items-center gap-2">
-        <button type="submit" className="btn btn-primary" disabled={busy || !dirty}>Save settings</button>
+        <button type="submit" className="btn btn-primary" disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save settings'}</button>
         <button type="button" className="btn btn-ghost" disabled={busy || !unsaved} onClick={() => {
           if (window.confirm('Discard your pending changes?')) {
             setDraft(saved.settings); setDomains(saved.settings.membership.emailDomains.join(', ')); setFile(null); setFailure('')
@@ -220,5 +224,21 @@ function SettingsEditor({ initial, editable, canReadAudit, onSaved, onReload }: 
         {unsaved && <span className="text-sm" role="status">Unsaved changes</span>}
       </footer>}
     </form>
+    <dialog ref={saveDialog} className="dashboard-member-dialog settings-save-dialog"
+      aria-labelledby="save-settings-title" aria-describedby="save-settings-description">
+      <div className="settings-save-icon"><LuSave aria-hidden="true" /></div>
+      <h2 id="save-settings-title">Save campus settings?</h2>
+      <p id="save-settings-description">Apply your pending changes to {saved.settings.general.name}.</p>
+      <form method="dialog" className="settings-save-actions" onSubmit={(event) => {
+        if (event.nativeEvent.submitter instanceof HTMLButtonElement && event.nativeEvent.submitter.value === 'save') {
+          event.preventDefault()
+          saveDialog.current?.close()
+          void save()
+        }
+      }}>
+        <button className="btn btn-outline" value="cancel" autoFocus>Keep editing</button>
+        <button className="btn btn-primary" value="save">Save changes</button>
+      </form>
+    </dialog>
   </section>
 }
