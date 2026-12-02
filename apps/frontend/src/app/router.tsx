@@ -9,6 +9,7 @@ import AuthLayout from '../layouts/auth-layout'
 function AuthShell() {
   const { pathname } = useLocation()
   const workspace = useMatch('/workspace')
+  const members = useMatch('/workspace/members')
 
   useLayoutEffect(() => {
     const titles: Record<string, string> = {
@@ -17,6 +18,7 @@ function AuthShell() {
       '/workspace/access-requests': 'Access requests',
       '/select-institution': 'Choose an institution',
       '/workspace': 'Institution workspace',
+      '/workspace/members': 'Members',
       '/forgot-password': 'Forgot password',
       '/reset-password': 'Reset password',
     }
@@ -28,7 +30,7 @@ function AuthShell() {
     }
   }, [pathname])
 
-  return workspace ? <Outlet /> : <AuthLayout brandPanel={<AuthBrandPanel />}><Outlet /></AuthLayout>
+  return workspace || members ? <Outlet /> : <AuthLayout brandPanel={<AuthBrandPanel />}><Outlet /></AuthLayout>
 }
 
 function getResource(value: string | undefined, label: string) {
@@ -88,6 +90,7 @@ export default function Router() {
           />} />
           <Route path="/select-institution" element={<SessionPage institutionSelection />} />
           <Route path="/workspace" element={<SessionPage />} />
+          <Route path="/workspace/members" element={<SessionPage view="members" />} />
           <Route path="/workspace/access-requests" element={<AccessQueuePage />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />

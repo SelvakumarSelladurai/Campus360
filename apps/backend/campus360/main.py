@@ -6,7 +6,7 @@ from pathlib import Path
 from secrets import token_urlsafe
 from typing import Annotated, Literal
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, Response
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
@@ -98,13 +98,20 @@ class DashboardRequest(BaseModel):
     createdAt: int
 
 
+class DashboardActivity(BaseModel):
+    date: int
+    statuses: dict[str, int]
+
+
 class AdministratorDashboard(BaseModel):
     institutionId: int
     memberCount: int
     openRequestCount: int
     approvedRequestCount: int
+    failedRequestCount: int
     roles: list[DashboardRole]
     recentRequests: list[DashboardRequest]
+    requestActivity: list[DashboardActivity]
 
 
 def create_app(
@@ -184,6 +191,18 @@ def create_app(
         if not store.select_institution(token, details.institutionId):
             raise HTTPException(status_code=403, detail="Institution access denied.")
         return current_session(request)
+
+    @app.get("/api/workspace/members")
+    def list_member_directory(
+        request: Request,
+        q: str = Query(default="", max_length=120),
+        page: int = Query(default=1, ge=1, le=100000),
+        role: str = Query(default="", max_length=80),
+        sort: Literal["name", "email", "role"] = "name",
+        direction: Literal["asc", "desc"] = "asc",
+    ):
+        actor, institution = require_institution_admin(request)
+        return store.member_directory(actor, institution, q.strip(), page, role, sort, direction)
 
     @app.get("/api/workspace/dashboard", response_model=AdministratorDashboard)
     def get_administrator_dashboard(request: Request):

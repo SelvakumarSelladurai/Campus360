@@ -14,7 +14,7 @@ From `apps/backend` on macOS or Linux:
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 CAMPUS360_LOCAL_HTTP=1 .venv/bin/python -m campus360.seed_dev demo@example.test
-CAMPUS360_LOCAL_HTTP=1 .venv/bin/python -m uvicorn campus360.main:app --host 127.0.0.1 --port 8000
+CAMPUS360_LOCAL_HTTP=1 .venv/bin/python -m uvicorn campus360.main:app --host 127.0.0.1 --port 9000
 ```
 
 The seeder prompts for a password and creates a development institution and
@@ -23,7 +23,7 @@ defaults to `data/campus360.sqlite3` relative to the backend working directory.
 Set `CAMPUS360_DATABASE` to use a different file.
 
 From `apps/frontend`, run `VITE_AUTH_MODE=server VITE_API_BASE_URL= npm run dev -- --strictPort`
-and open `http://localhost:5173/login`. Vite proxies `/api` to port 8000.
+and open `http://localhost:5173/login`. Vite proxies `/api` to port 9000.
 Local development accepts both `http://localhost:5173` and
 `http://127.0.0.1:5173` unless `CAMPUS360_ORIGIN` selects a single origin.
 
@@ -119,3 +119,20 @@ FastAPI, and set `CAMPUS360_ORIGIN` to the exact public origin. Leave
 activation require the configured browser Origin. Apply rate limiting before a
 public rollout. Production database migrations, deployment-specific SMTP
 configuration remain pending.
+
+### Dashboard reporting and directory
+
+`GET /api/workspace/dashboard` returns 60 completed UTC days in
+`requestActivity`. Each bucket contains `date` (Unix seconds at UTC midnight)
+and a map of request counts by current status. Buckets group by submission
+date. Statuses describe the current snapshot of each request. The API does not
+record when a request changed status.
+
+`GET /api/workspace/members` supports `q`, `role`, `sort` (name, email, role),
+`direction` (asc, desc), and `page`. It returns ten members per page,
+the filtered total, and available roles. Both routes require administrator
+access for the institution in the session.
+
+Member growth and period comparisons need membership join dates. Active member
+counts and engagement trends need an agreed activity definition and recorded
+events. Historical reviews and administrative activity need event timestamps.

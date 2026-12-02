@@ -335,6 +335,10 @@ class AuthStore:
             """, (name, email, int(time()), institution, institution, email))
 
     def administrator_dashboard(self, actor_id: int, institution_id: int):
+        seconds_per_day = 86_400
+        now = int(time())
+        today = now // seconds_per_day
+        first_day = today - 60
         with self.connect() as db:
             db.execute("BEGIN")
             allowed = db.execute("""
@@ -357,15 +361,58 @@ class AuthStore:
                 SELECT id, name, email, status, created_at AS createdAt
                 FROM access_requests WHERE institution_id = ? ORDER BY created_at DESC, id DESC LIMIT 5
             """, (institution_id,)).fetchall()
+            activity = db.execute("""
+                SELECT created_at / 86400 AS day, status, COUNT(*) AS count
+                FROM access_requests
+                WHERE institution_id = ? AND created_at BETWEEN ? AND ?
+                GROUP BY day, status
+            """, (institution_id, first_day * seconds_per_day, today * seconds_per_day - 1)).fetchall()
 
         counts = {row["status"]: row["count"] for row in requests}
+        daily_counts = {}
+        for row in activity:
+            daily_counts.setdefault(row["day"], {})[row["status"]] = row["count"]
         return {
             "memberCount": sum(row["count"] for row in roles),
             "openRequestCount": sum(counts.get(status, 0) for status in ("pending", "sending", "failed")),
             "approvedRequestCount": counts.get("approved", 0),
+            "failedRequestCount": counts.get("failed", 0),
             "roles": [dict(row) for row in roles],
             "recentRequests": [dict(row) for row in recent],
+            "requestActivity": [
+                {"date": day * seconds_per_day, "statuses": daily_counts.get(day, {})}
+                for day in range(first_day, today)
+            ],
         }
+
+    def member_directory(self, actor_id: int, institution_id: int, search: str, page: int,
+                         role: str = "", sort: str = "name", direction: str = "asc"):
+        column = {"name": "u.name", "email": "u.email", "role": "m.role"}[sort]
+        order = "DESC" if direction == "desc" else "ASC"
+        params = (institution_id, actor_id, role, role, search, search, search)
+        query = """
+            FROM memberships m JOIN users u ON u.id = m.user_id
+            WHERE m.institution_id = ? AND EXISTS (
+                SELECT 1 FROM memberships admin WHERE admin.user_id = ?
+                AND admin.institution_id = m.institution_id AND admin.role = 'administrator'
+            ) AND (? = '' OR m.role = ?) AND (instr(lower(u.name), lower(?)) > 0 OR instr(lower(u.email), lower(?)) > 0
+                OR instr(lower(m.role), lower(?)) > 0)
+        """
+        with self.connect() as db:
+            db.execute("BEGIN")
+            total = db.execute("SELECT COUNT(*) " + query, params).fetchone()[0]
+            rows = db.execute(
+                "SELECT u.id, u.name, u.email, m.role " + query
+                + f" ORDER BY {column} COLLATE NOCASE {order}, u.id LIMIT 10 OFFSET ?",
+                (*params, (page - 1) * 10),
+            ).fetchall()
+            roles = db.execute("""
+                SELECT DISTINCT role FROM memberships WHERE institution_id = ? AND EXISTS (
+                    SELECT 1 FROM memberships WHERE user_id = ? AND institution_id = ? AND role = 'administrator'
+                ) ORDER BY role
+            """, (institution_id, actor_id, institution_id)).fetchall()
+        return {"institutionId": institution_id, "total": total, "members": [dict(row) for row in rows],
+                "roles": [row["role"] for row in roles]}
 
     def access_queue(self, actor_id: int, institution_id: int):
         with self.connect() as db:

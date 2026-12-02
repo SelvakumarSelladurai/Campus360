@@ -23,6 +23,7 @@ export function AccessQueuePage() {
   }, [revision])
 
   async function review(id: number, role: string | null) {
+    if (busy !== null || !window.confirm(role ? `Approve this request and send an invitation for the ${role} role?` : 'Decline this access request?')) return
     setBusy(id)
     setError('')
     setNotice('')

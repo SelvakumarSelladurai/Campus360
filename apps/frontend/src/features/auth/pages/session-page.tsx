@@ -13,7 +13,10 @@ type SessionState =
   | { status: 'error'; message: string }
   | { status: 'ready'; session: ActiveSession | null }
 
-export function SessionPage({ institutionSelection = false }: { institutionSelection?: boolean }) {
+export function SessionPage({ institutionSelection = false, view = 'overview' }: {
+  institutionSelection?: boolean
+  view?: 'overview' | 'members'
+}) {
   const navigate = useNavigate()
   const [state, setState] = useState<SessionState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -69,9 +72,11 @@ export function SessionPage({ institutionSelection = false }: { institutionSelec
   if (session && !institutionSelection && canSwitch && !active) {
     return <Navigate to="/select-institution" replace />
   }
+  if (session && view === 'members' && active?.role !== 'administrator') return <Navigate to="/workspace" replace />
   if (session && !institutionSelection && active?.role === 'administrator') {
     return (
       <AdminDashboard
+        view={view}
         key={active.id}
         institution={active}
         user={session.user}
