@@ -208,3 +208,31 @@ administrator-entered passwords, cross-institution account linking, department
 assignment, and last-activity tracking are outside the current data model.
 Active totals describe enabled memberships. Growth shows recorded joins over
 completed UTC days, and legacy memberships with unknown dates are called out.
+
+### Campus settings
+
+Campus360 uses the active institution as its campus and tenant boundary. Campus
+Settings extends that record. Independent sites, site administrators and
+campus-level access rules need a separate campus model.
+
+- `GET /api/workspace/settings` reads the institution profile and configuration.
+  `PUT /api/workspace/settings` saves `{ version, settings }`; a stale version
+  returns 409. Institution codes are unique across all institutions.
+- `PUT /api/workspace/settings/logo?version=N` accepts a raw PNG, JPEG, or WebP
+  body up to 1 MiB and re-encodes it into a PNG without original metadata.
+  `DELETE` removes it. `GET /api/workspace/branding/logo?institutionId=ID`
+  serves the resulting image only to sessions active in that institution.
+- The workspace session exposes presentation settings. The sidebar uses the
+  institution logo and accent, and workspace timestamps use regional settings.
+  Reporting windows remain UTC. Academic periods, holidays, working days and
+  operating hours are stored as configuration for downstream academic modules.
+- Access requests can be paused and filtered by exact email domain. Invitation
+  issuance enforces institution status and allowed domains. The configured
+  expiry applies to new invitations sent from the workspace. The default role
+  applies to direct invitations when no role is supplied. Deactivating an
+  institution pauses intake and new invitations; existing sign-in, memberships,
+  and previously issued invitations continue to work.
+- Settings require `settings:read` or `settings:update` as appropriate. Saves
+  are versioned and audited. Contact fields and uploaded image content are
+  excluded from audit values. The global favicon, authentication and session
+  policies, UI language, and notification delivery configuration are unchanged.

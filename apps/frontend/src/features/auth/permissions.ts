@@ -1,5 +1,6 @@
 export const workspacePermissions = {
   overview: 'dashboard:read',
+  settings: 'settings:read',
   members: 'members:read',
   'member-detail': 'members:read',
   invitations: 'members:invite',

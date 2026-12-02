@@ -7,6 +7,7 @@ from time import time
 
 from pwdlib import PasswordHash
 
+from .campus_settings import email_allowed, membership_rules, migrate_settings, workspace_presentation
 from .rbac import AuthorizationError, audit, effective_permissions, migrate
 
 passwords = PasswordHash.recommended()
@@ -111,6 +112,7 @@ class AuthStore:
             """)
 
             migrate(db)
+            migrate_settings(db)
 
     def find_user(self, email: str):
         with self.connect() as db:
@@ -164,7 +166,9 @@ class AuthStore:
             if active is None and len(memberships) == 1:
                 active = memberships[0]
             permissions = sorted(effective_permissions(db, user["id"], active["id"])) if active else []
+            presentation = workspace_presentation(db, active["id"]) if active else None
         return {
+            "presentation": presentation,
             "user": {key: user[key] for key in ("id", "name", "email")},
             "memberships": memberships,
             "activeInstitution": active,
@@ -276,9 +280,12 @@ class AuthStore:
             return self._new_invitation(db, email, target["id"], role, duration)
 
     @staticmethod
-    def _new_invitation(db, email: str, institution_id: int, role: str, duration: int):
+    def _new_invitation(db, email: str, institution_id: int, role: str, duration: int | None):
         token = token_urlsafe(32)
         now = int(time())
+        status, policy = membership_rules(db, institution_id)
+        if status != "active" or not email_allowed(policy, email):
+            raise AuthorizationError("Institution policy does not allow this invitation.", 409)
         db.execute("""
             UPDATE invitations SET revoked_at = ?
             WHERE email = ? AND institution_id = ? AND used_at IS NULL AND revoked_at IS NULL
@@ -286,7 +293,7 @@ class AuthStore:
         invitation = db.execute("""
             INSERT INTO invitations (digest, email, institution_id, role, expires_at, created_at)
             VALUES (?, ?, ?, ?, ?, ?)
-        """, (token_digest(token), email, institution_id, role, now + duration, now))
+        """, (token_digest(token), email, institution_id, role, now + (duration if duration is not None else policy.invitationHours * 3600), now))
         return invitation.lastrowid, token
 
     def revoke_invitation(self, invitation_id: int) -> bool:
@@ -335,6 +342,12 @@ class AuthStore:
     def request_access(self, name: str, email: str, institution: str):
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            rows = db.execute("SELECT id FROM institutions WHERE name = ? COLLATE NOCASE LIMIT 2", (institution,)).fetchall()
+            if len(rows) != 1:
+                return
+            status, policy = membership_rules(db, rows[0]["id"])
+            if status != "active" or not policy.accessRequestsEnabled or not email_allowed(policy, email):
+                return
             db.execute("""
                 INSERT INTO access_requests (name, email, institution_id, created_at)
                 SELECT ?, ?, id, ? FROM institutions
@@ -494,7 +507,7 @@ class AuthStore:
             if db.execute("SELECT COUNT(*) FROM invitations WHERE institution_id = ? AND created_at >= ?",
                           (institution_id, now - 60)).fetchone()[0] >= 30:
                 raise AuthorizationError("Invitation limit reached. Try again in a minute.", 429)
-            invitation_id, token = self._new_invitation(db, item["email"], item["institution_id"], role, 86400)
+            invitation_id, token = self._new_invitation(db, item["email"], item["institution_id"], role, None)
             db.execute("""
                 UPDATE access_requests SET status = 'sending', invitation_id = ?, sending_at = ?, reviewer_id = ?, reviewed_at = ? WHERE id = ?
             """, (invitation_id, now, actor_id, now, request_id))

@@ -35,6 +35,8 @@ export const activeSessionSchema = z.object({
   user: z.object({ id: z.number(), name: z.string(), email: z.string() }),
   memberships: z.array(membershipSchema),
   activeInstitution: membershipSchema.nullable(),
+  presentation: z.object({ accent: z.string().regex(/^#[a-f0-9]{6}$/i), hasLogo: z.boolean(), version: z.number(), timezone: z.string(),
+    dateFormat: z.enum(['iso', 'day-first', 'month-first']), timeFormat: z.enum(['12h', '24h']), defaultRole: z.string() }).nullable(),
   permissions: z.array(z.string()),
 })
 

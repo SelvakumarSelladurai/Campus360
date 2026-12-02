@@ -17,6 +17,7 @@ export const mockAuth: AuthService = {
       user: { id: 1, name: 'Campus360 Demo', email: address },
       memberships: [institution],
       permissions: [],
+      presentation: null,
       activeInstitution: multi ? null : institution,
     }
     if (multi) activeSession.memberships.push({ id: 2, name: 'Demo Partner Institution', role: 'student', roleName: 'Student' })

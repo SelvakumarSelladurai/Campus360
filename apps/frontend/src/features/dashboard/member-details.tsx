@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { z } from 'zod'
 import { can } from '../auth/permissions'
+import { useInstitutionDates } from './institution-presentation'
 import { workspaceRequest } from './roles.api'
 import { useWorkspaceData } from './use-workspace-data'
 
@@ -15,6 +16,7 @@ const schema = z.object({
 export function MemberDetails({ id, institutionId, permissions, userId }: {
   id: string; institutionId: number; permissions: readonly string[]; userId: number
 }) {
+  const formats = useInstitutionDates()
   const path = `members/${encodeURIComponent(id)}`
   const { data, error, reload } = useWorkspaceData(path, schema)
   const [notice, setNotice] = useState('')
@@ -54,7 +56,7 @@ export function MemberDetails({ id, institutionId, permissions, userId }: {
           <div><dt>Contact email</dt><dd>{data.email}</dd></div>
           <div><dt>Role</dt><dd>{data.roleName}</dd></div>
           <div><dt>Membership</dt><dd>{data.archived ? 'Archived' : data.suspended ? 'Suspended' : 'Active'}</dd></div>
-          <div><dt>Joined</dt><dd>{data.joinedAt ? new Date(data.joinedAt * 1000).toLocaleDateString() : 'Unknown'}</dd></div>
+          <div><dt>Joined</dt><dd>{data.joinedAt ? formats.date(data.joinedAt * 1000) : 'Unknown'}</dd></div>
         </dl>
         {editable && !data.archived && <form className="grid gap-2" onSubmit={(event) => {
           event.preventDefault()
@@ -76,7 +78,7 @@ export function MemberDetails({ id, institutionId, permissions, userId }: {
         </div>
         {can(permissions, 'audit_logs:read') && <div><h3 className="font-bold">Membership history</h3>
           {data.events.length ? <ul className="mt-2 grid gap-2">{data.events.map((event) => (
-            <li key={event.id}>{event.action} · {new Date(event.created_at * 1000).toLocaleString()} · Actor {event.actor_id ?? 'unavailable'}</li>
+            <li key={event.id}>{event.action} · {formats.dateTime(event.created_at * 1000)} · Actor {event.actor_id ?? 'unavailable'}</li>
           ))}</ul> : <p>No events have been recorded for this membership.</p>}
         </div>}
       </>}

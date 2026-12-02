@@ -11,6 +11,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
+from starlette.concurrency import run_in_threadpool
+
+from .campus_settings import CampusSettings, LOGO_LIMIT, sanitize_logo
+from .settings_models import BasicRole, SettingsUpdate, WorkspacePresentation
 from .auth_mail import auth_mail_sender
 from .member_management import MemberManagement
 from .rbac import AuthorizationError, RoleStore, audit
@@ -83,6 +87,7 @@ class Session(BaseModel):
     memberships: list[Membership]
     activeInstitution: Membership | None
     permissions: list[str]
+    presentation: WorkspacePresentation | None
 
 
 class RoleDefinition(BaseModel):
@@ -116,8 +121,9 @@ class SessionRevocation(BaseModel):
     memberIds: list[Annotated[int, Field(gt=0, le=9_007_199_254_740_991)]] = Field(min_length=1, max_length=25)
 
 
-class DirectInvite(ApproveAccess):
+class DirectInvite(BaseModel):
     email: InstitutionalEmail
+    role: BasicRole | None = None
 
 
 class DeclineAccess(BaseModel):
@@ -179,6 +185,7 @@ def create_app(
     store = AuthStore(database)
     roles = RoleStore(store)
     management = MemberManagement(store)
+    campus = CampusSettings(store)
     frontend_origin = origin or "http://localhost:5173"
     deliver_mail = auth_mail_sender(database=database, local=not secure_cookie) if origin or not secure_cookie else None
 
@@ -198,7 +205,13 @@ def create_app(
         return response
 
     @app.exception_handler(RequestValidationError)
-    async def invalid_body(_request: Request, _error: RequestValidationError):
+    async def invalid_body(request: Request, error: RequestValidationError):
+        if request.url.path.startswith("/api/workspace/settings"):
+            issues = error.errors()
+            if issues:
+                issue = issues[0]
+                field = ".".join(str(part) for part in issue["loc"] if part not in ("body", "settings"))
+                return JSONResponse({"detail": f"{field} — {issue['msg']}" if field else issue["msg"]}, status_code=422)
         return JSONResponse({"detail": "Invalid request."}, status_code=422)
 
     def require_origin(request: Request):
@@ -309,7 +322,7 @@ def create_app(
         invite, token, email, name = management.issue(actor, institution, **options)
         try:
             deliver_mail(email, "Your Campus360 invitation",
-                         f"You have been invited to {name}. Set your password within 24 hours:\n"
+                         f"You have been invited to {name}. Set your password before the invitation expires:\n"
                          f"{frontend_origin}/signup#invite={token}\n")
         except (OSError, smtplib.SMTPException, ValueError, KeyError):
             management.record_delivery(actor, institution, invite, False)
@@ -339,6 +352,42 @@ def create_app(
         q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000),
     ):
         return management.request_history(*require_permission(request, "access_requests:read"), status, q.strip(), page)
+
+    @app.get("/api/workspace/settings")
+    def get_campus_settings(request: Request):
+        return campus.get(*require_permission(request, "settings:read"))
+
+    @app.put("/api/workspace/settings")
+    def update_campus_settings(details: SettingsUpdate, request: Request):
+        require_origin(request)
+        return campus.save(*require_permission(request, "settings:update"), details.version, details.settings)
+
+    @app.get("/api/workspace/branding/logo")
+    def institution_logo(request: Request, institutionId: int = Query(gt=0)):
+        active = current_session(request)["activeInstitution"]
+        if active is None or active["id"] != institutionId:
+            raise HTTPException(status_code=404, detail="Logo not found.")
+        image = campus.logo(institutionId)
+        if image is None:
+            raise HTTPException(status_code=404, detail="Logo not found.")
+        return Response(image, media_type="image/png", headers={"X-Content-Type-Options": "nosniff"})
+
+    @app.put("/api/workspace/settings/logo")
+    async def replace_logo(request: Request, version: int = Query(ge=0)):
+        require_origin(request)
+        scope = await run_in_threadpool(require_permission, request, "settings:update")
+        data = bytearray()
+        async for chunk in request.stream():
+            if len(data) + len(chunk) > LOGO_LIMIT:
+                raise HTTPException(status_code=413, detail="Logo must be 1 MiB or smaller.")
+            data.extend(chunk)
+        logo = await run_in_threadpool(sanitize_logo, bytes(data), request.headers.get("content-type", ""))
+        return await run_in_threadpool(campus.set_logo, *scope, version, logo)
+
+    @app.delete("/api/workspace/settings/logo")
+    def remove_logo(request: Request, version: int = Query(ge=0)):
+        require_origin(request)
+        return campus.set_logo(*require_permission(request, "settings:update"), version, None)
 
     @app.get("/api/workspace/dashboard", response_model=AdministratorDashboard)
     def get_administrator_dashboard(request: Request):
@@ -457,7 +506,7 @@ def create_app(
                 item["email"],
                 "Your Campus360 invitation",
                 f"Your request to join {item['institution']} on Campus360 was approved.\n\n"
-                "Set your password using this one-time link, which expires in 24 hours:\n"
+                "Set your password using this one-time link before it expires:\n"
                 f"{frontend_origin}/signup#invite={item['token']}\n",
             )
         except (OSError, smtplib.SMTPException, ValueError, KeyError):

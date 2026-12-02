@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   LuArrowDownUp, LuArrowRight, LuBuilding2, LuCheck, LuCircleAlert, LuClipboardList,
   LuLayoutDashboard, LuLogOut, LuRefreshCw, LuUsersRound,
@@ -12,6 +12,9 @@ import { AccessQueuePage } from '../auth/pages/access-queue-page'
 import { can, workspacePermissions, type WorkspaceView } from '../auth/permissions'
 import { AuditPage, RolesPage } from './roles-page'
 import { MemberDetails } from './member-details'
+import { CampusSettingsPage } from './campus-settings-page'
+import { logoUrl } from './campus-settings.schema'
+import { InstitutionPresentation, useInstitutionDates, type Presentation } from './institution-presentation'
 import { InvitationsPage } from './invitations-page'
 import { MemberDirectory } from './member-directory'
 import './dashboard.css'
@@ -29,25 +32,31 @@ const statuses: Record<DashboardOverview['recentRequests'][number]['status'], st
 }
 
 const numbers = new Intl.NumberFormat()
-const dates = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-const times = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 
-function requestDate(timestamp: number) {
+function requestDate(timestamp: number, format: (value: number) => string) {
   const days = Math.floor((Date.now() / 1000 - timestamp) / 86400)
-  return days >= 0 && days <= 7 ? relative.format(-days, 'day') : dates.format(timestamp * 1000)
+  return days >= 0 && days <= 7 ? relative.format(-days, 'day') : format(timestamp * 1000)
 }
 
-export function AdminDashboard({ view, permissions, institution, user, canSwitch, signingOut, signOutError, onSignOut }: {
+export function AdminDashboard(props: DashboardProps) {
+  return <InstitutionPresentation.Provider value={props.presentation}><DashboardLayout {...props} /></InstitutionPresentation.Provider>
+}
+type DashboardProps = {
   view: WorkspaceView
   permissions: readonly string[]
+  presentation: Presentation | null
+  onSettingsChanged: () => void
   institution: { id: number; name: string }
   user: { id: number; name: string; email: string }
   canSwitch: boolean
   signingOut: boolean
   signOutError: string
   onSignOut: () => void
-}) {
+}
+
+function DashboardLayout({ view, permissions, institution, user, canSwitch, signingOut, signOutError, onSignOut, presentation, onSettingsChanged }: DashboardProps) {
+  const formats = useInstitutionDates()
   const [state, setState] = useState<DashboardState>({ status: 'loading' })
   const [revision, setRevision] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
@@ -90,11 +99,12 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
   if (state.status === 'sign-in') return <Navigate to="/login" replace />
   const overview = state.status === 'ready' ? state.overview : null
   const isOverview = view === 'overview'
-  const title = { overview: 'Overview', members: 'Members', 'member-detail': 'Member details', invitations: 'Invitations', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
+  const title = { overview: 'Overview', settings: 'Campus Settings', members: 'Members', 'member-detail': 'Member details', invitations: 'Invitations', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
   const links = [
     can(permissions, workspacePermissions.overview) && { to: '/workspace', icon: LuLayoutDashboard, label: 'Overview', current: isOverview },
     can(permissions, workspacePermissions.members) && { to: '/workspace/members', icon: LuUsersRound, label: 'Members', current: view === 'members' || view === 'member-detail' },
     can(permissions, workspacePermissions.invitations) && { to: '/workspace/invitations', icon: LuArrowRight, label: 'Invitations', current: view === 'invitations' },
+    can(permissions, workspacePermissions.settings) && { to: '/workspace/settings', icon: LuBuilding2, label: 'Campus Settings', current: view === 'settings' },
     canReview && { to: '/workspace/access-requests', icon: LuClipboardList, label: 'Access requests', current: view === 'requests' },
     can(permissions, workspacePermissions.roles) && { to: '/workspace/roles', icon: LuCheck, label: 'Roles & Permissions', current: view === 'roles' },
     can(permissions, workspacePermissions.audit) && { to: '/workspace/audit-logs', icon: LuClipboardList, label: 'Audit logs', current: view === 'audit' },
@@ -127,7 +137,7 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
   }
 
   return (
-    <div className={collapsed ? 'dashboard dashboard-collapsed' : 'dashboard'}>
+    <div style={presentation ? { '--dashboard-accent': presentation.accent } as CSSProperties : undefined} className={collapsed ? 'dashboard dashboard-collapsed' : 'dashboard'}>
       <a className="dashboard-skip" href="#dashboard-content">Skip to content</a>
       <dialog ref={drawer} className="dashboard-drawer" aria-label="Workspace navigation">
         <form method="dialog"><button className="btn btn-sm">Close navigation</button></form>
@@ -135,7 +145,7 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
       </dialog>
       <aside className="dashboard-sidebar">
         <Link className="dashboard-brand" to="/workspace">
-          <img src={`${import.meta.env.BASE_URL}campus360-favicon.png`} width="36" height="36" alt="" />
+          <img src={presentation?.hasLogo ? logoUrl(institution.id, presentation.version) : `${import.meta.env.BASE_URL}campus360-favicon.png`} onError={(event) => { const fallback = `${import.meta.env.BASE_URL}campus360-favicon.png`; if (!event.currentTarget.src.endsWith(fallback)) event.currentTarget.src = fallback }} width="36" height="36" alt="" />
           <span>Campus360</span>
         </Link>
         <div className="dashboard-institution">
@@ -146,7 +156,7 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
         <div className="dashboard-profile">
           <strong>{user.name}</strong>
           <span>{user.email}</span>
-          <button type="button" disabled={signingOut} onClick={onSignOut}>
+          <button type="button" disabled={signingOut} data-workspace-exit onClick={onSignOut}>
             <LuLogOut aria-hidden="true" />{signingOut ? 'Signing out…' : 'Sign out'}
           </button>
         </div>
@@ -164,11 +174,11 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
               <div>{overview.openRequestCount ? <Link className="text-link" to="/workspace/access-requests">{overview.openRequestCount} open access requests</Link> : 'No open access requests.'}</div>
             </details>}
             <details className="dashboard-menu"><summary>Account</summary>
-              <div><strong>{user.name}</strong><span>{user.email}</span><button type="button" className="btn btn-sm" disabled={signingOut} onClick={onSignOut}>Sign out</button></div>
+              <div><strong>{user.name}</strong><span>{user.email}</span><button type="button" className="btn btn-sm" disabled={signingOut} data-workspace-exit onClick={onSignOut}>Sign out</button></div>
             </details>
           </div>
           {isOverview && allowed && <div className="dashboard-top-actions">
-            {state.status === 'ready' && <time dateTime={state.updatedAt.toISOString()}>Updated {times.format(state.updatedAt)}</time>}
+            {state.status === 'ready' && <time dateTime={state.updatedAt.toISOString()}>Updated {formats.time(state.updatedAt)}</time>}
             <button type="button" className="btn btn-sm btn-outline" disabled={state.status === 'loading' || refreshing} onClick={reload}>
               <LuRefreshCw aria-hidden="true" /> {refreshing ? 'Refreshing…' : 'Refresh'}
             </button>
@@ -190,6 +200,7 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
             : view === 'members' ? <MemberDirectory institutionId={institution.id} userId={user.id} canManage={can(permissions, 'members:update') && can(permissions, 'roles:manage')} />
             : view === 'member-detail' && memberId ? <MemberDetails key={memberId} id={memberId} institutionId={institution.id} permissions={permissions} userId={user.id} />
             : view === 'invitations' ? <InvitationsPage />
+            : view === 'settings' ? <CampusSettingsPage institutionId={institution.id} editable={can(permissions, 'settings:update')} canReadAudit={can(permissions, 'audit_logs:read')} onSaved={onSettingsChanged} />
             : view === 'roles' ? <RolesPage canEdit={can(permissions, 'permissions:manage')} />
             : view === 'audit' ? <AuditPage />
             : view === 'requests' ? <div className="dashboard-panel dashboard-message"><AccessQueuePage permissions={permissions} /></div> : <>
@@ -236,6 +247,7 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
 }
 
 function DashboardData({ overview, period, canReview }: { overview: DashboardOverview; period: 7 | 30; canReview: boolean }) {
+  const formats = useInstitutionDates()
   const growth = overview.memberGrowth.slice(-period)
   const peak = Math.max(1, ...growth.map(({ count }) => count))
   const newMembers = growth.reduce((total, day) => total + day.count, 0)
@@ -305,8 +317,8 @@ function DashboardData({ overview, period, canReview }: { overview: DashboardOve
                     <div className="dashboard-request-person"><strong>{item.name}</strong><span>{item.email}</span></div>
                   </div>
                   <span className="dashboard-status" data-status={item.status}>{statuses[item.status]}</span>
-                  <time dateTime={new Date(item.createdAt * 1000).toISOString()} title={dates.format(item.createdAt * 1000)}>
-                    {requestDate(item.createdAt)}
+                  <time dateTime={new Date(item.createdAt * 1000).toISOString()} title={formats.dateTime(item.createdAt * 1000)}>
+                    {requestDate(item.createdAt, formats.date)}
                   </time>
                 </li>
               ))}

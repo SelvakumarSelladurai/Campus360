@@ -12,9 +12,11 @@ PERMISSIONS = {
     "access_requests:reject": "Decline access requests",
     "roles:manage": "Manage custom roles and inspect assignments",
     "permissions:manage": "Configure permissions for custom roles",
+    "settings:read": "View institution settings",
+    "settings:update": "Change institution settings and branding",
     "audit_logs:read": "View institution audit logs",
 }
-DELEGATABLE = frozenset(PERMISSIONS) - {"roles:manage", "permissions:manage", "members:update", "members:invite"}
+DELEGATABLE = frozenset(PERMISSIONS) - {"roles:manage", "permissions:manage", "members:update", "members:invite", "settings:update"}
 SYSTEM_ROLES = {
     "super_admin": "Super Admin",
     "administrator": "Campus Admin",

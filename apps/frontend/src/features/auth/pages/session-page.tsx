@@ -79,6 +79,8 @@ export function SessionPage({ institutionSelection = false, view = 'overview' }:
       <AdminDashboard
         view={view}
         permissions={session.permissions}
+        presentation={session.presentation}
+        onSettingsChanged={() => setAttempt((previous) => previous + 1)}
         key={active.id}
         institution={active}
         user={session.user}

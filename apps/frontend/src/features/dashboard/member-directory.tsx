@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { z } from 'zod'
+import { useInstitutionDates } from './institution-presentation'
 import { apiFetch } from '../../services/api-client'
 import { roleCatalog, workspaceRequest, type RoleCatalog } from './roles.api'
 
@@ -16,6 +17,7 @@ const schema = z.object({
 type Directory = z.infer<typeof schema>
 
 export function MemberDirectory({ institutionId, canManage, userId }: { institutionId: number; canManage: boolean; userId: number }) {
+  const formats = useInstitutionDates()
   const [query, setQuery] = useState({ search: '', page: 1, role: '', status: '', sort: 'name', direction: 'asc', from: '', through: '', revision: 0 })
   const [showEmail, setShowEmail] = useState(true)
   const [showJoined, setShowJoined] = useState(false)
@@ -196,7 +198,7 @@ export function MemberDirectory({ institutionId, canManage, userId }: { institut
                   </div></td>
                   <td><span className="dashboard-status capitalize">{member.roleName}</span></td>
                   <td><span className="dashboard-status" data-status={member.archived ? 'declined' : member.suspended ? 'failed' : 'approved'}>{member.archived ? 'Archived' : member.suspended ? 'Suspended' : 'Active'}</span></td>
-                  {showJoined && <td>{member.joinedAt ? new Date(member.joinedAt * 1000).toLocaleDateString() : 'Unknown'}</td>}
+                  {showJoined && <td>{member.joinedAt ? formats.date(member.joinedAt * 1000) : 'Unknown'}</td>}
                   <td>{canManage && member.id !== userId && !member.archived && member.role !== 'super_admin' &&
                     <button type="button" className="btn btn-sm btn-ghost" aria-label={`Manage ${member.name}`} onClick={() => void openMember(member)}>Manage</button>}</td>
                 </tr>
