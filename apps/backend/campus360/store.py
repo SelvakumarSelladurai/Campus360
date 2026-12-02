@@ -138,7 +138,7 @@ class AuthStore:
             )
             db.execute("""
                 INSERT INTO session_institutions (session_digest, institution_id)
-                SELECT ?, MIN(institution_id) FROM memberships WHERE user_id = ? AND suspended = 0 HAVING COUNT(*) = 1
+                SELECT ?, MIN(institution_id) FROM memberships WHERE user_id = ? AND suspended = 0 AND archived = 0 HAVING COUNT(*) = 1
             """, (digest, user_id))
         return token
 
@@ -157,7 +157,7 @@ class AuthStore:
                 SELECT institutions.id, institutions.name, memberships.role, COALESCE(roles.name, memberships.role) AS roleName
                 FROM memberships JOIN institutions ON institutions.id = memberships.institution_id
                 LEFT JOIN roles ON roles.id = memberships.role
-                WHERE memberships.user_id = ? AND memberships.suspended = 0 ORDER BY institutions.name, institutions.id
+                WHERE memberships.user_id = ? AND memberships.suspended = 0 AND memberships.archived = 0 ORDER BY institutions.name, institutions.id
             """, (user["id"],)).fetchall()
             memberships = [dict(row) for row in memberships]
             active = next((item for item in memberships if item["id"] == user["selected"]), None)
@@ -177,7 +177,7 @@ class AuthStore:
                 INSERT INTO session_institutions (session_digest, institution_id)
                 SELECT s.digest, m.institution_id FROM sessions s
                 JOIN memberships m ON s.user_id = m.user_id
-                WHERE s.digest = ? AND s.expires_at > ? AND m.institution_id = ? AND m.suspended = 0
+                WHERE s.digest = ? AND s.expires_at > ? AND m.institution_id = ? AND m.suspended = 0 AND m.archived = 0
                 ON CONFLICT(session_digest) DO UPDATE SET institution_id = excluded.institution_id
             """, (token_digest(token), int(time()), institution_id))
             return result.rowcount == 1
@@ -284,9 +284,9 @@ class AuthStore:
             WHERE email = ? AND institution_id = ? AND used_at IS NULL AND revoked_at IS NULL
         """, (now, email, institution_id))
         invitation = db.execute("""
-            INSERT INTO invitations (digest, email, institution_id, role, expires_at)
-            VALUES (?, ?, ?, ?, ?)
-        """, (token_digest(token), email, institution_id, role, now + duration))
+            INSERT INTO invitations (digest, email, institution_id, role, expires_at, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (token_digest(token), email, institution_id, role, now + duration, now))
         return invitation.lastrowid, token
 
     def revoke_invitation(self, invitation_id: int) -> bool:
@@ -321,8 +321,9 @@ class AuthStore:
             if user.rowcount != 1:
                 return False
             db.execute("""
-                INSERT INTO memberships (user_id, institution_id, role) VALUES (?, ?, ?)
-            """, (user.lastrowid, invitation["institution_id"], invitation["role"]))
+                INSERT INTO memberships (user_id, institution_id, role, joined_at) VALUES (?, ?, ?, ?)
+            """, (user.lastrowid, invitation["institution_id"], invitation["role"], now))
+            audit(db, user.lastrowid, invitation["institution_id"], "member.joined", str(user.lastrowid))
             db.execute("UPDATE invitations SET used_at = ? WHERE digest = ?", (now, digest))
             db.execute("""
                 UPDATE access_requests SET status = 'approved'
@@ -333,14 +334,17 @@ class AuthStore:
 
     def request_access(self, name: str, email: str, institution: str):
         with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""
                 INSERT INTO access_requests (name, email, institution_id, created_at)
                 SELECT ?, ?, id, ? FROM institutions
                 WHERE name = ? COLLATE NOCASE
                     AND (SELECT COUNT(*) FROM institutions WHERE name = ? COLLATE NOCASE) = 1
                     AND NOT EXISTS (SELECT 1 FROM users WHERE email = ?)
+                    AND (SELECT COUNT(*) FROM access_requests
+                         WHERE institution_id = institutions.id AND created_at >= ?) < 30
                 ON CONFLICT(email, institution_id) DO NOTHING
-            """, (name, email, int(time()), institution, institution, email))
+            """, (name, email, int(time()), institution, institution, email, int(time()) - 60))
 
     def administrator_dashboard(self, actor_id: int, institution_id: int):
         seconds_per_day = 86_400
@@ -356,8 +360,19 @@ class AuthStore:
             roles = db.execute("""
                 SELECT COALESCE(r.name, m.role) AS role, COUNT(*) AS count
                 FROM memberships m LEFT JOIN roles r ON r.id = m.role
-                WHERE m.institution_id = ? GROUP BY m.role ORDER BY count DESC, role
+                WHERE m.institution_id = ? AND m.archived = 0 GROUP BY m.role ORDER BY count DESC, role
             """, (institution_id,)).fetchall()
+            states = db.execute("""
+                SELECT COUNT(*) FILTER (WHERE archived = 0 AND suspended = 0) AS active,
+                    COUNT(*) FILTER (WHERE archived = 0 AND suspended = 1) AS suspended,
+                    COUNT(*) FILTER (WHERE joined_at IS NULL AND archived = 0) AS unknown
+                FROM memberships WHERE institution_id = ?
+            """, (institution_id,)).fetchone()
+            growth = dict(db.execute("""
+                SELECT joined_at / 86400, COUNT(*) FROM memberships
+                WHERE institution_id = ? AND joined_at BETWEEN ? AND ?
+                GROUP BY joined_at / 86400
+            """, (institution_id, first_day * seconds_per_day, today * seconds_per_day - 1)))
             requests = db.execute("""
                 SELECT status, COUNT(*) AS count FROM access_requests
                 WHERE institution_id = ? AND status IN ('pending', 'sending', 'failed', 'approved')
@@ -380,6 +395,11 @@ class AuthStore:
             daily_counts.setdefault(row["day"], {})[row["status"]] = row["count"]
         return {
             "memberCount": sum(row["count"] for row in roles),
+            "activeMemberCount": states["active"],
+            "suspendedMemberCount": states["suspended"],
+            "unknownJoinDates": states["unknown"],
+            "memberGrowth": [{"date": day * seconds_per_day, "count": growth.get(day, 0)}
+                             for day in range(first_day, today)],
             "openRequestCount": sum(counts.get(status, 0) for status in ("pending", "sending", "failed")),
             "approvedRequestCount": counts.get("approved", 0),
             "failedRequestCount": counts.get("failed", 0),
@@ -392,15 +412,18 @@ class AuthStore:
         }
 
     def member_directory(self, actor_id: int, institution_id: int, search: str, page: int,
-                         role: str = "", sort: str = "name", direction: str = "asc", status: str = ""):
-        column = {"name": "u.name", "email": "u.email", "role": "m.role"}[sort]
+                         role: str = "", sort: str = "name", direction: str = "asc", status: str = "",
+                         joined_from: int | None = None, joined_to: int | None = None):
+        column = {"name": "COALESCE(m.display_name, u.name)", "email": "u.email", "role": "m.role", "joined": "m.joined_at"}[sort]
         order = "DESC" if direction == "desc" else "ASC"
-        params = (institution_id, status, int(status == "suspended"), role, role, search, search, search)
+        params = (institution_id, status, status, role, role, search, search, search, joined_from, joined_from, joined_to, joined_to)
         query = """
             FROM memberships m JOIN users u ON u.id = m.user_id
             LEFT JOIN roles r ON r.id = m.role
-            WHERE m.institution_id = ? AND (? = '' OR m.suspended = ?) AND (? = '' OR m.role = ?) AND (instr(lower(u.name), lower(?)) > 0 OR instr(lower(u.email), lower(?)) > 0
+            WHERE m.institution_id = ? AND (? = '' OR CASE WHEN m.archived THEN 'archived' WHEN m.suspended THEN 'suspended' ELSE 'active' END = ?)
+            AND (? = '' OR m.role = ?) AND (instr(lower(COALESCE(m.display_name, u.name)), lower(?)) > 0 OR instr(lower(u.email), lower(?)) > 0
                 OR instr(lower(COALESCE(r.name, m.role)), lower(?)) > 0)
+            AND (? IS NULL OR m.joined_at >= ?) AND (? IS NULL OR m.joined_at < ?)
         """
         with self.connect() as db:
             db.execute("BEGIN")
@@ -408,7 +431,7 @@ class AuthStore:
                 raise AuthorizationError("Member directory access required.")
             total = db.execute("SELECT COUNT(*) " + query, params).fetchone()[0]
             rows = db.execute(
-                "SELECT u.id, u.name, u.email, m.role, m.suspended, COALESCE(r.name, m.role) AS roleName " + query
+                "SELECT u.id, COALESCE(m.display_name, u.name) AS name, u.email, m.role, m.suspended, m.archived, m.joined_at AS joinedAt, COALESCE(r.name, m.role) AS roleName " + query
                 + f" ORDER BY {column} COLLATE NOCASE {order}, u.id LIMIT 10 OFFSET ?",
                 (*params, (page - 1) * 10),
             ).fetchall()
@@ -437,7 +460,7 @@ class AuthStore:
             """, (institution_id,)).fetchall()
         return [dict(row) for row in rows]
 
-    def review_access(self, actor_id: int, institution_id: int, request_id: int, role: str | None):
+    def review_access(self, actor_id: int, institution_id: int, request_id: int, role: str | None, reason: str | None = None):
         """Return a delivery job, or None when the request could not be reviewed."""
         now = int(time())
         with self.connect() as db:
@@ -454,7 +477,7 @@ class AuthStore:
             if item is None:
                 return None
             if role is None:
-                db.execute("UPDATE access_requests SET status = 'declined' WHERE id = ?", (request_id,))
+                db.execute("UPDATE access_requests SET status = 'declined', reviewer_id = ?, reviewed_at = ?, rejection_reason = ? WHERE id = ?", (actor_id, now, reason, request_id))
                 db.execute("""
                     UPDATE invitations SET revoked_at = ?
                     WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL
@@ -463,10 +486,18 @@ class AuthStore:
                 return {}
             if db.execute("SELECT 1 FROM users WHERE email = ?", (item["email"],)).fetchone():
                 return None
+            if db.execute("""
+                SELECT 1 FROM invitations WHERE institution_id = ? AND email = ? AND id <> COALESCE(?, 0)
+                AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?
+            """, (institution_id, item["email"], item["invitation_id"], now)).fetchone():
+                raise AuthorizationError("An active invitation already exists for this applicant.", 409)
+            if db.execute("SELECT COUNT(*) FROM invitations WHERE institution_id = ? AND created_at >= ?",
+                          (institution_id, now - 60)).fetchone()[0] >= 30:
+                raise AuthorizationError("Invitation limit reached. Try again in a minute.", 429)
             invitation_id, token = self._new_invitation(db, item["email"], item["institution_id"], role, 86400)
             db.execute("""
-                UPDATE access_requests SET status = 'sending', invitation_id = ?, sending_at = ? WHERE id = ?
-            """, (invitation_id, now, request_id))
+                UPDATE access_requests SET status = 'sending', invitation_id = ?, sending_at = ?, reviewer_id = ?, reviewed_at = ? WHERE id = ?
+            """, (invitation_id, now, actor_id, now, request_id))
             audit(db, actor_id, institution_id, "access_request.approval_requested", str(request_id), {"role": role})
         return {"invitation_id": invitation_id, "token": token, "email": item["email"], "institution": item["institution"]}
 

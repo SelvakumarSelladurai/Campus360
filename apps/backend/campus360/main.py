@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
 from .auth_mail import auth_mail_sender
+from .member_management import MemberManagement
 from .rbac import AuthorizationError, RoleStore, audit
 from .store import AuthStore, passwords
 
@@ -101,6 +102,28 @@ class MemberUpdate(BaseModel):
     expectedSuspended: bool
 
 
+class MemberProfileUpdate(BaseModel):
+    displayName: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None
+    expectedDisplayName: str | None
+
+
+class MemberArchive(BaseModel):
+    archived: bool
+    expectedArchived: bool
+
+
+class SessionRevocation(BaseModel):
+    memberIds: list[Annotated[int, Field(gt=0, le=9_007_199_254_740_991)]] = Field(min_length=1, max_length=25)
+
+
+class DirectInvite(ApproveAccess):
+    email: InstitutionalEmail
+
+
+class DeclineAccess(BaseModel):
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
+
+
 class InstitutionSelection(BaseModel):
     institutionId: int = Field(strict=True, gt=0, le=9_007_199_254_740_991)
 
@@ -123,9 +146,18 @@ class DashboardActivity(BaseModel):
     statuses: dict[str, int]
 
 
+class DashboardGrowth(BaseModel):
+    date: int
+    count: int
+
+
 class AdministratorDashboard(BaseModel):
     institutionId: int
     memberCount: int
+    activeMemberCount: int
+    suspendedMemberCount: int
+    unknownJoinDates: int
+    memberGrowth: list[DashboardGrowth]
     openRequestCount: int
     approvedRequestCount: int
     failedRequestCount: int
@@ -146,6 +178,7 @@ def create_app(
 
     store = AuthStore(database)
     roles = RoleStore(store)
+    management = MemberManagement(store)
     frontend_origin = origin or "http://localhost:5173"
     deliver_mail = auth_mail_sender(database=database, local=not secure_cookie) if origin or not secure_cookie else None
 
@@ -232,12 +265,80 @@ def create_app(
         q: str = Query(default="", max_length=120),
         page: int = Query(default=1, ge=1, le=100000),
         role: str = Query(default="", max_length=80),
-        sort: Literal["name", "email", "role"] = "name",
+        sort: Literal["name", "email", "role", "joined"] = "name",
         direction: Literal["asc", "desc"] = "asc",
-        status: Literal["", "active", "suspended"] = "",
+        status: Literal["", "active", "suspended", "archived"] = "",
+        joinedFrom: int | None = Query(default=None, ge=0),
+        joinedTo: int | None = Query(default=None, ge=0),
     ):
         actor, institution = require_permission(request, "members:read")
-        return store.member_directory(actor, institution, q.strip(), page, role, sort, direction, status)
+        if joinedFrom is not None and joinedTo is not None and joinedFrom >= joinedTo:
+            raise HTTPException(status_code=422, detail="Invalid joining date range.")
+        return store.member_directory(actor, institution, q.strip(), page, role, sort, direction, status, joinedFrom, joinedTo)
+
+    @app.post("/api/workspace/members/revoke-sessions", status_code=204)
+    def revoke_member_sessions(details: SessionRevocation, request: Request):
+        require_origin(request)
+        management.revoke_sessions(*require_permission(request, "members:update"), details.memberIds)
+        return Response(status_code=204)
+
+    @app.get("/api/workspace/members/{member_id}")
+    def member_detail(member_id: int, request: Request):
+        return management.detail(*require_permission(request, "members:read"), member_id)
+
+    @app.patch("/api/workspace/members/{member_id}/profile", status_code=204)
+    def member_profile(member_id: int, details: MemberProfileUpdate, request: Request):
+        require_origin(request)
+        management.edit_profile(*require_permission(request, "members:update"), member_id,
+                                details.displayName, details.expectedDisplayName)
+        return Response(status_code=204)
+
+    @app.patch("/api/workspace/members/{member_id}/archive", status_code=204)
+    def member_archive(member_id: int, details: MemberArchive, request: Request):
+        require_origin(request)
+        management.archive(*require_permission(request, "members:update"), member_id, details.archived, details.expectedArchived)
+        return Response(status_code=204)
+
+    @app.get("/api/workspace/invitations")
+    def member_invitations(request: Request, page: int = Query(default=1, ge=1, le=10000)):
+        return management.invitations(*require_permission(request, "members:invite"), page)
+
+    def send_direct_invitation(actor, institution, **options):
+        if deliver_mail is None:
+            raise HTTPException(status_code=503, detail="Invitation delivery is unavailable.")
+        invite, token, email, name = management.issue(actor, institution, **options)
+        try:
+            deliver_mail(email, "Your Campus360 invitation",
+                         f"You have been invited to {name}. Set your password within 24 hours:\n"
+                         f"{frontend_origin}/signup#invite={token}\n")
+        except (OSError, smtplib.SMTPException, ValueError, KeyError):
+            management.record_delivery(actor, institution, invite, False)
+            raise HTTPException(status_code=503, detail="Invitation delivery failed. Retry from the invitation history.") from None
+        management.record_delivery(actor, institution, invite, True)
+        return {"id": invite}
+
+    @app.post("/api/workspace/invitations", status_code=201)
+    def invite_member(details: DirectInvite, request: Request):
+        require_origin(request)
+        return send_direct_invitation(*require_permission(request, "members:invite"), email=details.email, role=details.role)
+
+    @app.post("/api/workspace/invitations/{invite}/resend", status_code=201)
+    def resend_member_invitation(invite: int, request: Request):
+        require_origin(request)
+        return send_direct_invitation(*require_permission(request, "members:invite"), replace_id=invite)
+
+    @app.post("/api/workspace/invitations/{invite}/revoke", status_code=204)
+    def revoke_member_invitation(invite: int, request: Request):
+        require_origin(request)
+        management.revoke(*require_permission(request, "members:invite"), invite)
+        return Response(status_code=204)
+
+    @app.get("/api/workspace/access-requests")
+    def request_history(
+        request: Request, status: Literal["", "pending", "approved", "declined", "failed", "sending"] = "",
+        q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000),
+    ):
+        return management.request_history(*require_permission(request, "access_requests:read"), status, q.strip(), page)
 
     @app.get("/api/workspace/dashboard", response_model=AdministratorDashboard)
     def get_administrator_dashboard(request: Request):
@@ -366,10 +467,10 @@ def create_app(
         return Response(status_code=204)
 
     @app.post("/api/auth/access-requests/{request_id}/decline", status_code=204)
-    def decline_access_request(request_id: int, request: Request):
+    def decline_access_request(request_id: int, request: Request, details: DeclineAccess | None = None):
         require_origin(request)
         actor, institution = require_permission(request, "access_requests:reject")
-        if store.review_access(actor, institution, request_id, None) is None:
+        if store.review_access(actor, institution, request_id, None, details.reason if details else None) is None:
             raise HTTPException(status_code=409, detail="This request cannot be declined.")
         return Response(status_code=204)
 

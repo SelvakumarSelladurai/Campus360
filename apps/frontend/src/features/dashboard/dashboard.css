@@ -288,3 +288,10 @@
 }
 
 .rbac-dialog { width: min(38rem, calc(100vw - 2rem)); max-height: 90dvh; }
+
+.member-profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .85rem; }
+.member-profile-grid > div { padding: .8rem; border: 1px solid var(--dashboard-line); border-radius: .65rem; overflow-wrap: anywhere; }
+.member-profile-grid dt { font-size: .8rem; color: var(--dashboard-muted); }
+.member-profile-grid dd { margin-top: .25rem; font-weight: 650; }
+.member-table-scroll { max-width: 100%; overflow-x: auto; }
+.member-table-scroll td:nth-child(n + 2) { font-size: .8rem; }

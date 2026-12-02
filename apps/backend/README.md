@@ -169,3 +169,42 @@ Department and resource-owner policies require department and resource data.
 Member creation, deletion, campus settings and audit export are not exposed as
 permissions until those operations exist. Run the backend tests with
 `.venv/bin/python -m unittest discover -s tests -v` from `apps/backend`.
+
+### Member lifecycle and invitation history
+
+The additive SQLite migration adds membership display name, archival status
+and optional join timestamp, invitation delivery and replacement metadata,
+and access-request reviewer, review timestamp and rejection reason. Legacy
+join and review dates are left unknown. New memberships get a join timestamp
+when the invitation is accepted. No existing account records are deleted.
+
+- `GET /api/workspace/members` also supports archived status and UTC Unix-second
+  filters `joinedFrom` (inclusive) and `joinedTo` (exclusive).
+- `GET /api/workspace/members/{id}` shows the institution profile, role, effective
+  permissions and, with audit access, membership events.
+- `PATCH /api/workspace/members/{id}/profile` edits the institution display name
+  using an expected previous value. `PATCH /api/workspace/members/{id}/archive`
+  archives or restores a membership using its expected previous state. Restoring
+  preserves any suspension that was in effect before archival.
+- `POST /api/workspace/members/revoke-sessions` accepts up to 25 member IDs.
+  It revokes sessions selected into the active institution and all sessions
+  for users with no other available membership. The operation is atomic.
+- `GET/POST /api/workspace/invitations` lists or issues member invitations.
+  `POST /api/workspace/invitations/{id}/resend` replaces a standalone invitation
+  with a fresh 24-hour link. `POST /api/workspace/invitations/{id}/revoke` disables
+  unused links. Emails use the existing SMTP or local mailbox configuration.
+- `GET /api/workspace/access-requests` supports status, applicant search and
+  pagination, and returns reviewer information and counts. Decline accepts
+  `{ reason }`. Legacy clients can omit it. Review attempts and outcomes are
+  recorded in the institution audit log.
+
+Invitations are limited to 30 per institution per minute, with at most one
+standalone invitation per recipient per minute. The public request endpoint
+continues returning a generic response and caps inserts at 30 per institution
+per minute. Use edge request limits for public endpoints in production.
+
+Accounts are created through invitation activation. Self-service or
+administrator-entered passwords, cross-institution account linking, department
+assignment, and last-activity tracking are outside the current data model.
+Active totals describe enabled memberships. Growth shows recorded joins over
+completed UTC days, and legacy memberships with unknown dates are called out.

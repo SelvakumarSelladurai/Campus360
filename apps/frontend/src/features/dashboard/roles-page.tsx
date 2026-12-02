@@ -136,7 +136,7 @@ export function RolesPage({ canEdit }: { canEdit: boolean }) {
   )
 }
 
-export function AuditPage() {
+export function AuditPage({ preview = false }: { preview?: boolean }) {
   const [rows, setRows] = useState<ReturnType<typeof auditSchema.parse> | null>(null)
   const [error, setError] = useState('')
   const [revision, refresh] = useState(0)
@@ -148,11 +148,13 @@ export function AuditPage() {
     return () => controller.abort()
   }, [revision])
   return <section className="dashboard-panel">
-    <header className="dashboard-panel-header"><h2>Recent audit events</h2></header>
+    <header className="dashboard-panel-header"><h2>{preview ? 'Recent administrative activity' : 'Recent audit events'}</h2>
+      {preview && <Link className="text-link" to="/workspace/audit-logs">View audit logs</Link>}
+    </header>
     {error && <div className="dashboard-message"><p role="alert">{error}</p><button className="btn btn-sm" onClick={() => { setError(''); refresh(revision + 1) }}>Try again</button></div>}
     {!rows && !error && <p className="dashboard-message" role="status">Loading audit logs…</p>}
     {rows && (rows.length ? <ul className="dashboard-request-list">
-      {rows.map((row) => <li key={row.id}>
+      {(preview ? rows.slice(0, 5) : rows).map((row) => <li key={row.id}>
         <div className="dashboard-request-person"><strong>{row.action}</strong><span>Actor {row.actor_id ?? 'unavailable'} · Resource {row.resource}</span>
           <details><summary>Change details</summary><pre className="whitespace-pre-wrap text-xs">{JSON.stringify(row.details, null, 2)}</pre></details></div>
         <time>{new Date(row.created_at * 1000).toLocaleString()}</time>

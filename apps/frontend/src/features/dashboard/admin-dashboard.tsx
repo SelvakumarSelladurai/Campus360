@@ -3,7 +3,7 @@ import {
   LuArrowDownUp, LuArrowRight, LuBuilding2, LuCheck, LuCircleAlert, LuClipboardList,
   LuLayoutDashboard, LuLogOut, LuRefreshCw, LuUsersRound,
 } from 'react-icons/lu'
-import { Link, Navigate } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { getDashboard, type DashboardOverview } from './dashboard.api'
 import { RequestActivity } from './request-activity'
 import { MemberDistribution } from './member-distribution'
@@ -11,6 +11,8 @@ import { requestStatuses } from './analytics'
 import { AccessQueuePage } from '../auth/pages/access-queue-page'
 import { can, workspacePermissions, type WorkspaceView } from '../auth/permissions'
 import { AuditPage, RolesPage } from './roles-page'
+import { MemberDetails } from './member-details'
+import { InvitationsPage } from './invitations-page'
 import { MemberDirectory } from './member-directory'
 import './dashboard.css'
 
@@ -40,7 +42,7 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
   view: WorkspaceView
   permissions: readonly string[]
   institution: { id: number; name: string }
-  user: { name: string; email: string }
+  user: { id: number; name: string; email: string }
   canSwitch: boolean
   signingOut: boolean
   signOutError: string
@@ -49,6 +51,7 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
   const [state, setState] = useState<DashboardState>({ status: 'loading' })
   const [revision, setRevision] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
+  const { memberId } = useParams()
   const [period, setPeriod] = useState<7 | 30>(7)
   const [collapsed, setCollapsed] = useState(false)
   const drawer = useRef<HTMLDialogElement>(null)
@@ -87,10 +90,11 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
   if (state.status === 'sign-in') return <Navigate to="/login" replace />
   const overview = state.status === 'ready' ? state.overview : null
   const isOverview = view === 'overview'
-  const title = { overview: 'Overview', members: 'Members', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
+  const title = { overview: 'Overview', members: 'Members', 'member-detail': 'Member details', invitations: 'Invitations', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
   const links = [
     can(permissions, workspacePermissions.overview) && { to: '/workspace', icon: LuLayoutDashboard, label: 'Overview', current: isOverview },
-    can(permissions, workspacePermissions.members) && { to: '/workspace/members', icon: LuUsersRound, label: 'Members', current: view === 'members' },
+    can(permissions, workspacePermissions.members) && { to: '/workspace/members', icon: LuUsersRound, label: 'Members', current: view === 'members' || view === 'member-detail' },
+    can(permissions, workspacePermissions.invitations) && { to: '/workspace/invitations', icon: LuArrowRight, label: 'Invitations', current: view === 'invitations' },
     canReview && { to: '/workspace/access-requests', icon: LuClipboardList, label: 'Access requests', current: view === 'requests' },
     can(permissions, workspacePermissions.roles) && { to: '/workspace/roles', icon: LuCheck, label: 'Roles & Permissions', current: view === 'roles' },
     can(permissions, workspacePermissions.audit) && { to: '/workspace/audit-logs', icon: LuClipboardList, label: 'Audit logs', current: view === 'audit' },
@@ -183,7 +187,9 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
 
           {signOutError && <p className="form-error" role="alert">{signOutError}</p>}
           {!allowed ? <div className="dashboard-panel dashboard-message" role="alert">Your role does not grant access to this page.</div>
-            : view === 'members' ? <MemberDirectory institutionId={institution.id} canManage={can(permissions, 'members:update') && can(permissions, 'roles:manage')} />
+            : view === 'members' ? <MemberDirectory institutionId={institution.id} userId={user.id} canManage={can(permissions, 'members:update') && can(permissions, 'roles:manage')} />
+            : view === 'member-detail' && memberId ? <MemberDetails key={memberId} id={memberId} institutionId={institution.id} permissions={permissions} userId={user.id} />
+            : view === 'invitations' ? <InvitationsPage />
             : view === 'roles' ? <RolesPage canEdit={can(permissions, 'permissions:manage')} />
             : view === 'audit' ? <AuditPage />
             : view === 'requests' ? <div className="dashboard-panel dashboard-message"><AccessQueuePage permissions={permissions} /></div> : <>
@@ -220,6 +226,7 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
               {can(permissions, workspacePermissions.members) && <Link className="btn btn-sm btn-outline" to="/workspace/members">View members</Link>}
             </div>
             <DashboardData overview={overview} period={period} canReview={canReview} />
+            {can(permissions, 'audit_logs:read') && <AuditPage preview />}
           </>}
           </>}
         </div>
@@ -229,11 +236,14 @@ export function AdminDashboard({ view, permissions, institution, user, canSwitch
 }
 
 function DashboardData({ overview, period, canReview }: { overview: DashboardOverview; period: 7 | 30; canReview: boolean }) {
+  const growth = overview.memberGrowth.slice(-period)
+  const peak = Math.max(1, ...growth.map(({ count }) => count))
+  const newMembers = growth.reduce((total, day) => total + day.count, 0)
   const metrics = [
     { label: 'Total members', count: overview.memberCount, icon: LuUsersRound },
     { label: 'Open access requests', count: overview.openRequestCount, icon: LuClipboardList },
-    { label: 'Active members', count: null, icon: LuCheck },
-    { label: 'New members in period', count: null, icon: LuUsersRound },
+    { label: 'Active members', count: overview.activeMemberCount, icon: LuCheck },
+    { label: 'Recorded joins in period', count: newMembers, icon: LuUsersRound },
   ]
 
   return (
@@ -242,11 +252,30 @@ function DashboardData({ overview, period, canReview }: { overview: DashboardOve
         {metrics.map(({ label, count, icon: Icon }) => (
           <div className="dashboard-panel dashboard-metric" key={label}>
             <span className="dashboard-metric-icon"><Icon aria-hidden="true" /></span>
-            <dt title={count === null ? 'Membership activity and join dates are not collected.' : 'Current institution total'}>{label}</dt>
-            <dd>{count === null ? <span className="text-sm font-normal">Unavailable</span> : numbers.format(count)}</dd>
+            <dt>{label}</dt>
+            <dd>{numbers.format(count)}</dd>
           </div>
         ))}
       </dl>
+      <section className="dashboard-panel">
+        <header className="dashboard-panel-header"><h2>Member growth</h2><span>{overview.suspendedMemberCount} suspended</span></header>
+        <div className="dashboard-activity-content">
+          <p>{newMembers} recorded joins over {period} completed UTC days.</p>
+          {overview.unknownJoinDates > 0 && <p className="text-sm">Joining dates are unknown for {overview.unknownJoinDates} current memberships.</p>}
+          {newMembers > 0 && <>
+            <div className="dashboard-chart" aria-hidden="true">
+              {growth.map(({ date, count }) => <div key={date} title={`${new Date(date * 1000).toISOString().slice(0, 10)} · ${count}`}>
+                <span style={{ height: `${count / peak * 100}%` }} />
+              </div>)}
+            </div>
+            <details className="dashboard-chart-table"><summary>View joins by date</summary>
+              <table><thead><tr><th scope="col">Date (UTC)</th><th scope="col">Joins</th></tr></thead><tbody>{growth.map(({ date, count }) => <tr key={date}>
+                <th scope="row">{new Date(date * 1000).toISOString().slice(0, 10)}</th><td>{count}</td>
+              </tr>)}</tbody></table>
+            </details>
+          </>}
+        </div>
+      </section>
 
       {canReview && overview.failedRequestCount > 0 && (
         <p className="dashboard-notice">
