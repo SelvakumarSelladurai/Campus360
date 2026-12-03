@@ -1,7 +1,8 @@
 import json
 from time import time
 
-from .rbac import AuthorizationError, audit, effective_permissions
+from .campus_settings import membership_rules
+from .rbac import AuthorizationError, audit, effective_permissions, protect_department_head
 
 INVITABLE_ROLES = frozenset({"faculty", "student", "parent", "staff", "principal", "hod"})
 
@@ -70,6 +71,7 @@ class MemberManagement:
                 raise AuthorizationError("Membership changed. Reload and try again.", 409)
             if archive == expected:
                 return
+            protect_department_head(db, institution, member, row["role"], archive)
             db.execute("UPDATE memberships SET archived = ? WHERE user_id = ? AND institution_id = ?",
                        (archive, member, institution))
             audit(db, actor, institution, "member.archived" if archive else "member.restored", str(member))
@@ -124,6 +126,8 @@ class MemberManagement:
                 if prior is None:
                     raise AuthorizationError("Invitation unavailable for resend.", 409)
                 email, role = prior["email"], prior["role"]
+            _, policy = membership_rules(db, institution)
+            role = role or policy.defaultRole
             if role not in INVITABLE_ROLES:
                 raise AuthorizationError("This role cannot be invited.")
             if db.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
@@ -141,7 +145,7 @@ class MemberManagement:
                 SELECT 1 FROM invitations WHERE institution_id = ? AND email = ? AND created_at > ?
             """, (institution, email, now - 60)).fetchone():
                 raise AuthorizationError("Invitation limit reached. Try again in a minute.", 429)
-            invite, token = self.store._new_invitation(db, email, institution, role, 86400)
+            invite, token = self.store._new_invitation(db, email, institution, role, None)
             db.execute("UPDATE invitations SET replaces_id = ?, delivery = 'sending' WHERE id = ?", (replace_id, invite))
             audit(db, actor, institution, "invitation.resent" if replace_id else "invitation.created", str(invite), {"role": role})
             name = db.execute("SELECT name FROM institutions WHERE id = ?", (institution,)).fetchone()[0]

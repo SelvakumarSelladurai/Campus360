@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { z } from 'zod'
+import { useInstitutionDates } from '../../dashboard/institution-presentation'
 import { useWorkspaceData } from '../../dashboard/use-workspace-data'
 import { accessRequests, getAuthErrorMessage } from '../api/auth.api'
 import { invitationRoles } from '../auth.schema'
@@ -16,6 +17,7 @@ const history = z.object({
 const states = ['pending', 'sending', 'failed', 'approved', 'declined'] as const
 
 export function AccessQueuePage({ permissions }: { permissions: readonly string[] }) {
+  const formats = useInstitutionDates()
   const approve = can(permissions, 'access_requests:approve')
   const reject = can(permissions, 'access_requests:reject')
   const [status, setStatus] = useState('')
@@ -79,9 +81,9 @@ export function AccessQueuePage({ permissions }: { permissions: readonly string[
                 <summary className="cursor-pointer font-semibold">{item.name}</summary>
                 <div className="grid gap-2 py-2 [overflow-wrap:anywhere]">
                   <p>{item.email}</p>
-                  <p>Submitted {new Date(item.createdAt * 1000).toLocaleString()}</p>
+                  <p>Submitted {formats.dateTime(item.createdAt * 1000)}</p>
                   {item.assignedRole && <p>Assigned role {item.assignedRole}</p>}
-                  {item.reviewedAt && <p>Last reviewed {new Date(item.reviewedAt * 1000).toLocaleString()}{item.reviewer ? ` by ${item.reviewer}` : ''}</p>}
+                  {item.reviewedAt && <p>Last reviewed {formats.dateTime(item.reviewedAt * 1000)}{item.reviewer ? ` by ${item.reviewer}` : ''}</p>}
                   {item.reason && <p>Rejection reason {item.reason}</p>}
                   {reviewable && approve && <form className="flex flex-wrap gap-2" onSubmit={(event) => {
                     event.preventDefault()
