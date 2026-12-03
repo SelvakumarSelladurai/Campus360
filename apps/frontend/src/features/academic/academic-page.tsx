@@ -157,6 +157,8 @@ export default function AcademicPage(scope: Scope) {
     <nav className="dashboard-panel dashboard-message flex flex-wrap gap-2" aria-label="Academic Management">
       {visible.map((group) => <NavLink key={group.path} end to={group.path ? `${base}/${group.path}` : base}
         className={({ isActive }) => `btn btn-sm ${isActive ? 'btn-primary' : 'btn-ghost'}`}>{group.label}</NavLink>)}
+      {(can(scope.permissions, 'faculty:read') || can(scope.permissions, 'faculty:read_assigned')) &&
+        <NavLink to={base + '/faculty'} className="btn btn-sm btn-ghost">Faculty</NavLink>}
       {can(scope.permissions, 'students:read') || can(scope.permissions, 'students:read_assigned')
         ? <NavLink to={base + '/students'} className="btn btn-sm btn-ghost">Students</NavLink> : null}
     </nav>

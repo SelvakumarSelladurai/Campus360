@@ -36,6 +36,18 @@ PERMISSIONS = {
     "students:accounts_manage": "Link institutional student accounts",
     "students:import": "Bulk admit students from CSV",
     "students:export": "Export restricted student directory fields",
+    "faculty:read": "View institution faculty and teaching offerings",
+    "faculty:personal_read": "View faculty contact and employment profile details",
+    "faculty:create": "Onboard faculty",
+    "faculty:update": "Edit faculty profiles and workload limits",
+    "faculty:assign_departments": "Transfer faculty or change employment status",
+    "faculty:archive": "Archive inactive faculty",
+    "faculty:configure": "Configure employment options",
+    "faculty:teaching_manage": "Manage academic subject offerings and teaching assignments",
+    "faculty:accounts_manage": "Link institutional faculty accounts",
+    "faculty:availability_manage": "Manage faculty availability windows",
+    "faculty:import": "Import faculty from CSV",
+    "faculty:export": "Export restricted faculty directory fields",
     "audit_logs:read": "View institution audit logs",
 }
 DELEGATABLE = frozenset(PERMISSIONS) - {
@@ -43,6 +55,7 @@ DELEGATABLE = frozenset(PERMISSIONS) - {
     "departments:assign_hod", "departments:manage_members", "departments:archive",
     "academic:curricula_publish", "academic:periods_manage",
     "students:personal_read", "students:archive", "students:accounts_manage", "students:import", "students:export",
+    "faculty:personal_read", "faculty:archive", "faculty:configure", "faculty:accounts_manage", "faculty:import", "faculty:export",
 }
 SYSTEM_ROLES = {
     "super_admin": "Super Admin",

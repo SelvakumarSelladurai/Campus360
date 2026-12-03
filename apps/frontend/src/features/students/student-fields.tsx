@@ -8,8 +8,8 @@ export function StudentLoad({ error, reload, label }: { error?: string; reload: 
     : <div className="dashboard-message" role="status"><span className="sr-only">Loading {label}…</span><div className="dashboard-skeleton rounded-box" /></div>
 }
 
-export function StudentChoices({ kind, label, value, onChange, required = false, activeOnly = false }: {
-  kind: ChoiceKind; label: string; value: string; onChange: (value: string, label?: string) => void; required?: boolean; activeOnly?: boolean
+export function StudentChoices({ kind, label, value, onChange, required = false, activeOnly = false, endpoint = studentPath }: {
+  kind: ChoiceKind | 'subjects'; endpoint?: (suffix: string) => string; label: string; value: string; onChange: (value: string, label?: string) => void; required?: boolean; activeOnly?: boolean
 }) {
   const [search, setSearch] = useState('')
   const [request, setRequest] = useState({ q: '', page: 1 })
@@ -19,7 +19,7 @@ export function StudentChoices({ kind, label, value, onChange, required = false,
     return () => window.clearTimeout(timer)
   }, [search])
   const params = new URLSearchParams({ q: request.q, page: String(request.page), activeOnly: String(activeOnly) })
-  const { data, error, reload } = useWorkspaceData(studentPath(`choices/${kind}?${params}`), choiceSchema)
+  const { data, error, reload } = useWorkspaceData(endpoint(`choices/${kind}?${params}`), choiceSchema)
   const options = data?.items ?? []
   const selected = options.some((option) => String(option.id) === value)
   return <div className="grid gap-2 min-w-0">

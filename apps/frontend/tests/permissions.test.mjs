@@ -39,3 +39,12 @@ test('student self access and department directory access are independent', asyn
   assert.equal(canOpenWorkspace(['students:read_assigned'], 'student-admit'), false)
   assert.equal(canOpenWorkspace(['academic:read'], 'students'), false)
 })
+
+test('faculty portal and department-level faculty management access are independent', async () => {
+  const { canOpenWorkspace } = await import('../src/features/auth/permissions.ts')
+  assert.equal(canOpenWorkspace(['faculty:read_self'], 'faculty-portal'), true)
+  assert.equal(canOpenWorkspace(['faculty:read_self'], 'faculty-detail'), false)
+  assert.equal(canOpenWorkspace(['faculty:read_assigned'], 'faculty-offerings'), true)
+  assert.equal(canOpenWorkspace(['faculty:read_assigned'], 'faculty-onboard'), false)
+  assert.equal(canOpenWorkspace(['students:read'], 'faculty'), false)
+})

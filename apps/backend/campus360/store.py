@@ -10,6 +10,7 @@ from pwdlib import PasswordHash
 from .campus_settings import email_allowed, membership_rules, migrate_settings, workspace_presentation
 from .academic import migrate_academic
 from .departments import has_department_scope, migrate_departments
+from .faculty import migrate_faculty
 from .students import migrate_students
 from .rbac import AuthorizationError, audit, effective_permissions, migrate
 
@@ -119,6 +120,7 @@ class AuthStore:
             migrate_departments(db)
             migrate_academic(db)
             migrate_students(db)
+            migrate_faculty(db)
 
     def find_user(self, email: str):
         with self.connect() as db:
@@ -172,13 +174,17 @@ class AuthStore:
             if active is None and len(memberships) == 1:
                 active = memberships[0]
             permissions = sorted(effective_permissions(db, user["id"], active["id"])) if active else []
-            scoped_modules = ("departments", "academic", "students")
+            scoped_modules = ("departments", "academic", "students", "faculty")
             if active and any(f"{module}:read" not in permissions for module in scoped_modules) and has_department_scope(db, user["id"], active["id"]):
                 permissions.extend(f"{module}:read_assigned" for module in scoped_modules if f"{module}:read" not in permissions)
             if active and active["role"] == "student" and db.execute(
                 "SELECT 1 FROM students WHERE institution_id=? AND user_id=?", (active["id"], user["id"])
             ).fetchone():
                 permissions.append("students:read_self")
+            if active and active["role"] in {"faculty", "hod"} and db.execute(
+                "SELECT 1 FROM faculty WHERE institution_id=? AND user_id=? AND status='active'", (active["id"], user["id"])
+            ).fetchone():
+                permissions.append("faculty:read_self")
             presentation = workspace_presentation(db, active["id"]) if active else None
         return {
             "presentation": presentation,

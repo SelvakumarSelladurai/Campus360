@@ -371,3 +371,74 @@ read access scoped to their departments. Guardian contact designation confers
 no portal access. Student documents require private file storage and remain
 outside this implementation. Attendance, marks, fees, announcements, and
 automatic academic promotion require their own supported modules.
+
+## Faculty Management
+
+The faculty workspace is at `/workspace/academic/faculty` and the linked
+account workspace is at `/workspace/faculty-portal`. Start the updated
+backend to apply the additive SQLite migration for faculty profiles,
+employment options, employee-number sequences, department history, teaching
+offerings and assignments, and CSV import receipts.
+
+Employee numbers use a per-institution sequence and the institution code
+(or FAC when the code is unset). Employment profiles are separate from
+memberships. Each faculty profile has one current employment department and
+retains its prior assignments. Manage HOD appointments in Departments.
+Unlinking, transferring, or retiring a linked HOD requires resolving the
+existing appointment first.
+
+A teaching offering is unique for its institution, section, subject,
+semester, and term. Its section determines the batch, program, department,
+and published curriculum. Teachers must belong to the offering's
+department. Workload is the sum of open assignment minutes per week within
+each term. Exceeding the configured limit produces a warning and leaves the
+assignment available for review. Enter weekly availability and unavailability windows or
+specific-date exceptions in institution-local time.
+
+The API base is `/api/workspace/faculty`:
+
+| Method and path | Function |
+| --- | --- |
+| GET, POST (base) | Directory and onboarding |
+| GET `/overview`, `/choices/{kind}` | Dashboard and lookup options |
+| GET, PUT `/options` | Versioned designation and employment-type lists |
+| GET, PUT `/{id}` | Faculty details and profile edits |
+| POST `/{id}/movement`, `/bulk-archive` | Transfer, change status, or archive |
+| PUT `/{id}/account`, POST `/{id}/invite` | Link accounts and send existing activation invitations |
+| PUT `/{id}/availability` | Update a faculty member's unavailable windows |
+| GET, POST `/offerings` | Search and create offerings |
+| POST `/offerings/{id}/assignments`, `/offerings/{id}/archive` | Assign faculty or archive an offering |
+| POST `/assignments/{id}/end` | Close an assignment and remove roster access |
+| GET `/import-template`, POST `/import?preview=true`, GET `/export` | Template, atomic CSV import, and restricted export |
+
+The portal API at `/api/workspace/faculty-portal` serves the caller's linked
+profile, term calendar, availability updates, and `/groups/{assignmentId}`.
+A group returns names and roll numbers only when the caller owns the open
+assignment and the term is in progress. Directory access does not confer
+roster access. Contact and qualification details require the personal-read
+permission or ownership. Existing membership suspension also revokes portal
+access. Audit events omit contact details and employment form values.
+
+### Manual website test
+
+1. Start the backend on port 9000 and the frontend on port 5173 using the
+   local commands above. Sign in with an existing campus administrator.
+2. Ensure the institution has an active department and a configured term.
+   For teaching, also configure an active section with a published curriculum
+   that includes a subject in the selected semester.
+3. Open **Faculty** under **Academic Management**. Select **Onboard faculty**,
+   complete the three steps, and verify the generated employee number on the profile.
+4. Open **Teaching offerings**, create an offering for that term and section,
+   and assign the new faculty member. Return to the profile to verify the
+   assignment and the weekly workload. To verify an overload warning, use
+   an assignment above the saved weekly limit.
+5. In the faculty profile, record an unavailable window and verify it after
+   reload. Link an existing faculty membership with a matching email, or send
+   an invitation if mail delivery is configured and link it after activation.
+   Sign in as that faculty member to verify the portal. A current-term
+   assignment gives access to its corresponding student group.
+6. Use **Import CSV** to download the template and preview test rows with
+   department IDs from the Departments directory. Import is capped at 100
+   rows and rolls back the whole file if any row fails. End open teaching
+   assignments before transferring or deactivating a profile. Inactive
+   faculty can be archived individually or in bulk.

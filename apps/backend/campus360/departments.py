@@ -263,6 +263,10 @@ class Departments:
                 (department, institution),
             ).fetchone() for table in ("programs", "subjects")):
                 raise AuthorizationError("Archive this department’s programs and subjects first.", 409)
+            if status == "archived" and db.execute("""
+                SELECT 1 FROM faculty_departments WHERE department_id=? AND ends_on IS NULL LIMIT 1
+            """, (department,)).fetchone():
+                raise AuthorizationError("Transfer or archive the remaining faculty profiles first.", 409)
             db.execute("UPDATE departments SET status = ? WHERE institution_id = ? AND id = ?",
                        (status, institution, department))
             self.touch(db, institution, department, int(time()))
@@ -342,13 +346,20 @@ class Departments:
                 return
             if assignment is not None:
                 member = db.execute("""
-                    SELECT m.role FROM department_assignments a JOIN memberships m
+                    SELECT m.role, a.user_id FROM department_assignments a JOIN memberships m
                         ON m.user_id = a.user_id AND m.institution_id = a.institution_id
                     WHERE a.id = ? AND a.department_id = ? AND a.institution_id = ? AND a.ended_at IS NULL
                         AND m.suspended = 0 AND m.archived = 0
                 """, (assignment, department, institution)).fetchone()
                 if row["status"] != "active" or not member or member["role"] not in LEAD_ELIGIBLE:
                     raise AuthorizationError("Choose an active faculty member assigned to this department.", 409)
+                if db.execute("""
+                    SELECT 1 FROM faculty f WHERE f.user_id=? AND f.institution_id=? AND (
+                        f.status!='active' OR NOT EXISTS (SELECT 1 FROM faculty_departments fd
+                            WHERE fd.faculty_id=f.id AND fd.department_id=? AND fd.ends_on IS NULL)
+                    )
+                """, (member["user_id"], institution, department)).fetchone():
+                    raise AuthorizationError("The linked faculty profile must be active in this department.", 409)
             db.execute("""
                 UPDATE department_heads SET ended_at = ? WHERE department_id = ? AND institution_id = ? AND ended_at IS NULL
             """, (now, department, institution))
