@@ -313,3 +313,62 @@
 .settings-save-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .55rem; margin-top: 1.35rem; }
 
 .department-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .8rem; }
+
+.academic-month {
+  min-width: 36rem;
+  table-layout: fixed;
+}
+
+.academic-month td {
+  height: 4.5rem;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.academic-month ul {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.student-name {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.student-avatar {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  border-radius: 50%;
+  color: var(--dashboard-accent, #4338a8);
+  background: #eeecff;
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+.student-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: .5rem;
+  font-size: .85rem;
+}
+
+.student-steps li {
+  border-bottom: 2px solid var(--dashboard-line);
+  padding-bottom: .5rem;
+}
+
+.student-steps [aria-current] {
+  border-color: var(--dashboard-accent, #4338a8);
+  font-weight: 700;
+}
+
+.student-notice {
+  color: #215037;
+  background: #edf8f1;
+  border-radius: .5rem;
+  padding: .7rem;
+}
