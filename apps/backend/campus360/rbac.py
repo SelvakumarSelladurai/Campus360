@@ -6,14 +6,44 @@ PERMISSIONS = {
     "dashboard:read": "View institution analytics",
     "members:read": "View the member directory",
     "members:update": "Assign member roles and change membership status",
+    "members:invite": "Issue and manage institution invitations",
     "access_requests:read": "View the access request queue",
     "access_requests:approve": "Approve access requests",
     "access_requests:reject": "Decline access requests",
     "roles:manage": "Manage custom roles and inspect assignments",
     "permissions:manage": "Configure permissions for custom roles",
+    "settings:read": "View institution settings",
+    "settings:update": "Change institution settings and branding",
+    "departments:read": "Read all departments in this institution",
+    "departments:create": "Create departments",
+    "departments:update": "Edit, activate or deactivate departments",
+    "departments:archive": "Archive departments",
+    "departments:assign_hod": "Assign or remove a department head",
+    "departments:manage_members": "Manage department assignments",
+    "academic:read": "Read institution academic structure",
+    **{f"academic:{resource}_manage": f"Manage academic {resource}" for resource in (
+        "degrees", "programs", "subjects", "regulations", "curricula", "batches", "sections", "events", "periods",
+    )},
+    "academic:curricula_publish": "Publish and archive curriculum revisions",
+    "students:read": "View the institution student directory and academic records",
+    "students:personal_read": "View student contact details, guardians, and account information",
+    "students:create": "Admit students",
+    "students:update": "Update student profiles",
+    "students:enroll": "Enroll students and manage lifecycle status",
+    "students:transfer": "Transfer students between sections or programs",
+    "students:promote": "Advance students to the next semester",
+    "students:archive": "Archive withdrawn or graduated students",
+    "students:accounts_manage": "Link institutional student accounts",
+    "students:import": "Bulk admit students from CSV",
+    "students:export": "Export restricted student directory fields",
     "audit_logs:read": "View institution audit logs",
 }
-DELEGATABLE = frozenset(PERMISSIONS) - {"roles:manage", "permissions:manage", "members:update"}
+DELEGATABLE = frozenset(PERMISSIONS) - {
+    "roles:manage", "permissions:manage", "members:update", "members:invite", "settings:update",
+    "departments:assign_hod", "departments:manage_members", "departments:archive",
+    "academic:curricula_publish", "academic:periods_manage",
+    "students:personal_read", "students:archive", "students:accounts_manage", "students:import", "students:export",
+}
 SYSTEM_ROLES = {
     "super_admin": "Super Admin",
     "administrator": "Campus Admin",
@@ -65,9 +95,25 @@ def migrate(db):
         CREATE INDEX IF NOT EXISTS audit_logs_institution ON audit_logs(institution_id, id DESC);
     """)
     db.execute("BEGIN IMMEDIATE")
-    columns = {row["name"] for row in db.execute("PRAGMA table_info(memberships)")}
-    if "suspended" not in columns:
-        db.execute("ALTER TABLE memberships ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0 CHECK (suspended IN (0, 1))")
+    additions = {
+        "memberships": {
+            "suspended": "INTEGER NOT NULL DEFAULT 0 CHECK (suspended IN (0, 1))",
+            "archived": "INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0, 1))",
+            "joined_at": "INTEGER",
+            "display_name": "TEXT",
+        },
+        "invitations": {"created_at": "INTEGER", "delivery": "TEXT", "replaces_id": "INTEGER REFERENCES invitations(id)"},
+        "access_requests": {
+            "reviewer_id": "INTEGER REFERENCES users(id)", "reviewed_at": "INTEGER", "rejection_reason": "TEXT",
+        },
+    }
+    for table, fields in additions.items():
+        columns = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
+        for column, definition in fields.items():
+            if column not in columns:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    db.execute("CREATE INDEX IF NOT EXISTS invitations_institution_recipient ON invitations(institution_id, email, id DESC)")
+    db.execute("CREATE INDEX IF NOT EXISTS memberships_institution_joined ON memberships(institution_id, joined_at)")
     db.executemany("INSERT OR IGNORE INTO permissions VALUES (?, ?)", PERMISSIONS.items())
     db.executemany("INSERT OR IGNORE INTO roles (id, name) VALUES (?, ?)", SYSTEM_ROLES.items())
     db.executemany("INSERT OR IGNORE INTO role_permissions VALUES (?, ?)", [
@@ -96,7 +142,7 @@ def effective_permissions(db, user: int, institution: int) -> set[str]:
     return {row[0] for row in db.execute("""
         SELECT rp.permission_id FROM memberships m JOIN roles r ON r.id = m.role
         JOIN role_permissions rp ON rp.role_id = r.id
-        WHERE m.user_id = ? AND m.institution_id = ? AND m.suspended = 0
+        WHERE m.user_id = ? AND m.institution_id = ? AND m.suspended = 0 AND m.archived = 0
             AND (r.institution_id IS NULL OR r.institution_id = m.institution_id)
     """, (user, institution))}
 
@@ -106,6 +152,14 @@ def audit(db, actor: int, institution: int, action: str, resource: str, details=
         INSERT INTO audit_logs(institution_id, actor_id, action, resource, created_at, details)
         VALUES (?, ?, ?, ?, ?, ?)
     """, (institution, actor, action, resource, int(time()), json.dumps(details or {}, sort_keys=True)))
+
+
+def protect_department_head(db, institution, member, role, disabled):
+    if (disabled or role not in ("faculty", "hod")) and db.execute("""
+        SELECT 1 FROM department_heads h JOIN department_assignments a ON a.id = h.assignment_id
+        WHERE h.institution_id = ? AND a.user_id = ? AND h.ended_at IS NULL
+    """, (institution, member)).fetchone():
+        raise AuthorizationError("End the member’s department head assignments before this change.", 409)
 
 
 class RoleStore:
@@ -189,10 +243,12 @@ class RoleStore:
             if "members:update" not in held or "roles:manage" not in held:
                 raise AuthorizationError("Member management access required.")
             current = db.execute("""
-                SELECT role, suspended FROM memberships WHERE institution_id = ? AND user_id = ?
+                SELECT role, suspended, archived FROM memberships WHERE institution_id = ? AND user_id = ?
             """, (institution, member)).fetchone()
             if current is None:
                 raise AuthorizationError("Member not found.", 404)
+            if current["archived"]:
+                raise AuthorizationError("Restore this membership before editing its role or suspension.", 409)
             if current["role"] != expected_role or bool(current["suspended"]) != expected_suspended:
                 raise AuthorizationError("Member changed. Reload and try again.", 409)
             target = db.execute("SELECT id FROM roles WHERE id = ? AND (institution_id IS NULL OR institution_id = ?)", (role, institution)).fetchone()
@@ -203,10 +259,11 @@ class RoleStore:
             desired = {row[0] for row in db.execute("SELECT permission_id FROM role_permissions WHERE role_id = ?", (role,))}
             if not desired <= held:
                 raise AuthorizationError("Role cannot be granted.")
+            protect_department_head(db, institution, member, role, suspended)
             if current["role"] in ("administrator", "super_admin") and not current["suspended"]:
                 remaining = db.execute("""
                     SELECT COUNT(*) FROM memberships WHERE institution_id = ? AND role IN ('administrator', 'super_admin')
-                    AND suspended = 0 AND user_id != ?
+                    AND suspended = 0 AND archived = 0 AND user_id != ?
                 """, (institution, member)).fetchone()[0]
                 if not remaining and (suspended or role != "administrator"):
                     raise AuthorizationError("At least one active campus administrator is required.", 409)
