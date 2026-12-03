@@ -36,6 +36,9 @@ const serverAuth: AuthService = {
   async signIn(credentials, signal) {
     const response = await post('api/auth/login', credentials, signal)
     if (response.status === 401) throw new AuthError('credentials')
+    if (response.status === 403 || (import.meta.env.DEV && response.status === 404)) {
+      throw new AuthError('sign-in-origin')
+    }
     if (response.status === 429) throw new AuthError('rate-limited')
     if (!response.ok) throw new AuthError('unavailable')
 
@@ -132,11 +135,12 @@ export const accessRequests = {
     return { access: 'allowed', queue: queue.data } as const
   },
 
-  async review(id: number, role: string | null) {
+  async review(id: number, role: string | null, reason?: string) {
     const base = `api/auth/access-requests/${id}`
     const response = role
       ? await post(`${base}/approve`, { role })
-      : await request(`${base}/decline`, { method: 'POST' })
+      : await post(`${base}/decline`, { reason })
+    if (response.status === 429) throw new AuthError('rate-limited')
     if (response.status === 409) return 'conflict'
     if (response.status === 503) return 'delivery-failed'
     if (response.status !== 204) throw new AuthError('unavailable')
@@ -146,6 +150,9 @@ export const accessRequests = {
 
 export function getAuthErrorMessage(error: unknown) {
   const messages: Record<AuthFailure, string> = {
+    'sign-in-origin': import.meta.env.DEV
+      ? 'Open http://localhost:5173/login to sign in to the local Campus360 app.'
+      : 'Sign-in is unavailable from this address. Open your institution’s Campus360 sign-in page.',
     credentials: 'The email address or password is incorrect.',
     institution: 'You no longer have access to this institution. Reload to see your available institutions.',
     invitation: 'This invitation is unavailable. Ask your institution for a new link.',

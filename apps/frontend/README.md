@@ -16,7 +16,7 @@ npm run build
 ## Authentication integration
 
 The frontend calls the same origin by default. Vite forwards `/api` to port
-8000 in development. For local setup and deployment, see
+9000 in development. For local setup and deployment, see
 [the backend guide](../backend/README.md). The authentication contract is:
 
 - `POST /api/auth/login` receives `{ email, password }`. On success, establish
