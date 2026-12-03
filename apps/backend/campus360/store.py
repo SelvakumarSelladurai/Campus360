@@ -8,6 +8,9 @@ from time import time
 from pwdlib import PasswordHash
 
 from .campus_settings import email_allowed, membership_rules, migrate_settings, workspace_presentation
+from .academic import migrate_academic
+from .departments import has_department_scope, migrate_departments
+from .students import migrate_students
 from .rbac import AuthorizationError, audit, effective_permissions, migrate
 
 passwords = PasswordHash.recommended()
@@ -113,6 +116,9 @@ class AuthStore:
 
             migrate(db)
             migrate_settings(db)
+            migrate_departments(db)
+            migrate_academic(db)
+            migrate_students(db)
 
     def find_user(self, email: str):
         with self.connect() as db:
@@ -166,6 +172,13 @@ class AuthStore:
             if active is None and len(memberships) == 1:
                 active = memberships[0]
             permissions = sorted(effective_permissions(db, user["id"], active["id"])) if active else []
+            scoped_modules = ("departments", "academic", "students")
+            if active and any(f"{module}:read" not in permissions for module in scoped_modules) and has_department_scope(db, user["id"], active["id"]):
+                permissions.extend(f"{module}:read_assigned" for module in scoped_modules if f"{module}:read" not in permissions)
+            if active and active["role"] == "student" and db.execute(
+                "SELECT 1 FROM students WHERE institution_id=? AND user_id=?", (active["id"], user["id"])
+            ).fetchone():
+                permissions.append("students:read_self")
             presentation = workspace_presentation(db, active["id"]) if active else None
         return {
             "presentation": presentation,
@@ -369,6 +382,9 @@ class AuthStore:
             permissions = effective_permissions(db, actor_id, institution_id)
             if "dashboard:read" not in permissions:
                 return None
+            department_count = db.execute("""
+                SELECT COUNT(*) FROM departments WHERE institution_id = ? AND status = 'active'
+            """, (institution_id,)).fetchone()[0] if "departments:read" in permissions else None
 
             roles = db.execute("""
                 SELECT COALESCE(r.name, m.role) AS role, COUNT(*) AS count
@@ -408,6 +424,7 @@ class AuthStore:
             daily_counts.setdefault(row["day"], {})[row["status"]] = row["count"]
         return {
             "memberCount": sum(row["count"] for row in roles),
+            "activeDepartmentCount": department_count,
             "activeMemberCount": states["active"],
             "suspendedMemberCount": states["suspended"],
             "unknownJoinDates": states["unknown"],

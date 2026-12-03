@@ -37,6 +37,26 @@ def read_settings(db, institution):
     return data, row["version"], bool(row["has_logo"])
 
 
+def protect_referenced_years(db, institution, previous, updated):
+    old = {year.start.isoformat(): year for year in previous.years}
+    new = {year.start.isoformat(): year for year in updated.years}
+    for start, year in old.items():
+        replacement = new.get(start)
+        new_terms = {term.start: term.end for term in replacement.terms} if replacement else {}
+        for term in year.terms:
+            if new_terms.get(term.start) != term.end and db.execute("""
+                SELECT 1 FROM student_enrollments WHERE institution_id=? AND academic_year=? AND term_start=? LIMIT 1
+            """, (institution, start, term.start.isoformat())).fetchone():
+                raise AuthorizationError("A student enrollment references this term. Its dates must be retained.", 409)
+    changed = [start for start, year in old.items() if start not in new or year.end != new[start].end]
+    for start in changed:
+        for table in ("academic_regulations", "academic_batches"):
+            if db.execute(f"""
+                SELECT 1 FROM {table} WHERE institution_id=? AND json_extract(body, '$.yearStart')=? LIMIT 1
+            """, (institution, start)).fetchone():
+                raise AuthorizationError("An academic regulation or batch references this year. Its dates must be retained.", 409)
+
+
 def membership_rules(db, institution):
     row = db.execute("""
         SELECT json_extract(body, '$.general.status') AS status,
@@ -113,6 +133,8 @@ class CampusSettings:
             previous, current_version, _ = read_settings(db, institution)
             if version != current_version:
                 raise AuthorizationError("Settings changed. Reload before saving.", 409)
+            if previous.academic != data.academic:
+                protect_referenced_years(db, institution, previous.academic, data.academic)
             if previous == data:
                 return self.payload(db, institution)
             if previous.general.name != data.general.name and db.execute("""

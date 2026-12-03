@@ -4,9 +4,23 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(settings): add institution-scoped campus settings">
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/campus-settings-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/campus-settings-page.tsx" afterDir="false" />
+    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(academics): add academic structure and curriculum management">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/academic.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/academic.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/campus_settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/campus_settings.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/rbac.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/rbac.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/store.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/store.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/tests/test_departments.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/tests/test_departments.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/app/router.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/app/router.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/academic/academic-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/academic/academic-page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/permissions.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/permissions.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/admin-dashboard.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/admin-dashboard.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/dashboard.css" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/dashboard.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/roles-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/roles-page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/tests/permissions.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/tests/permissions.test.mjs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -36,6 +50,14 @@
               <option name="branches">
                 <list>
                   <RecentBranch>
+                    <option name="branchName" value="feature/academic-structure" />
+                    <option name="lastUsedInstant" value="1796311318" />
+                  </RecentBranch>
+                  <RecentBranch>
+                    <option name="branchName" value="feature/department-management" />
+                    <option name="lastUsedInstant" value="1796304433" />
+                  </RecentBranch>
+                  <RecentBranch>
                     <option name="branchName" value="feature/campus-settings" />
                     <option name="lastUsedInstant" value="1796240518" />
                   </RecentBranch>
@@ -46,14 +68,6 @@
                   <RecentBranch>
                     <option name="branchName" value="feature/workspace-rbac" />
                     <option name="lastUsedInstant" value="1796238310" />
-                  </RecentBranch>
-                  <RecentBranch>
-                    <option name="branchName" value="feature/admin-dashboard" />
-                    <option name="lastUsedInstant" value="1796149502" />
-                  </RecentBranch>
-                  <RecentBranch>
-                    <option name="branchName" value="feature/institution-switching" />
-                    <option name="lastUsedInstant" value="1796145314" />
                   </RecentBranch>
                 </list>
               </option>
@@ -145,7 +159,7 @@
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "SONARLINT_PRECOMMIT_ANALYSIS": "true",
-    "git-widget-placeholder": "feature/campus-settings",
+    "git-widget-placeholder": "feature/academic-structure",
     "node.js.detected.package.eslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
     "node.js.selected.package.tslint": "(autodetect)",
@@ -195,7 +209,8 @@
       <workItem from="1796141924546" duration="5615000" />
       <workItem from="1796217774188" duration="10000" />
       <workItem from="1796217848585" duration="544000" />
-      <workItem from="1796234680528" duration="6528000" />
+      <workItem from="1796234680528" duration="6689000" />
+      <workItem from="1796303309175" duration="5356000" />
     </task>
     <task id="LOCAL-00003" summary="feat(auth): add same-page password reset with email verification">
       <option name="closed" value="true" />
@@ -245,7 +260,31 @@
       <option name="project" value="LOCAL" />
       <updated>1796241183635</updated>
     </task>
-    <option name="localTasksCounter" value="9" />
+    <task id="LOCAL-00009" summary="feat(settings): add a themed save confirmation modal">
+      <option name="closed" value="true" />
+      <created>1796241357677</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1796241357677</updated>
+    </task>
+    <task id="LOCAL-00010" summary="feat(departments): add department lifecycle and scoped HOD access">
+      <option name="closed" value="true" />
+      <created>1796306824198</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1796306824198</updated>
+    </task>
+    <task id="LOCAL-00011" summary="feat(academics): add academic structure and curriculum management">
+      <option name="closed" value="true" />
+      <created>1796311423062</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1796311423062</updated>
+    </task>
+    <option name="localTasksCounter" value="12" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -260,6 +299,9 @@
     <MESSAGE value="feat(dashboard): enhance admin workspace analytics and member directory" />
     <MESSAGE value="feat(auth): add institution-scoped role-based access control" />
     <MESSAGE value="feat(settings): add institution-scoped campus settings" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(settings): add institution-scoped campus settings" />
+    <MESSAGE value="feat(settings): add a themed save confirmation modal" />
+    <MESSAGE value="feat(departments): add department lifecycle and scoped HOD access" />
+    <MESSAGE value="feat(academics): add academic structure and curriculum management" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(academics): add academic structure and curriculum management" />
   </component>
 </project>

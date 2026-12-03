@@ -2,7 +2,7 @@ import json
 from time import time
 
 from .campus_settings import membership_rules
-from .rbac import AuthorizationError, audit, effective_permissions
+from .rbac import AuthorizationError, audit, effective_permissions, protect_department_head
 
 INVITABLE_ROLES = frozenset({"faculty", "student", "parent", "staff", "principal", "hod"})
 
@@ -71,6 +71,7 @@ class MemberManagement:
                 raise AuthorizationError("Membership changed. Reload and try again.", 409)
             if archive == expected:
                 return
+            protect_department_head(db, institution, member, row["role"], archive)
             db.execute("UPDATE memberships SET archived = ? WHERE user_id = ? AND institution_id = ?",
                        (archive, member, institution))
             audit(db, actor, institution, "member.archived" if archive else "member.restored", str(member))

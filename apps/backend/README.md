@@ -236,3 +236,138 @@ campus-level access rules need a separate campus model.
   are versioned and audited. Contact fields and uploaded image content are
   excluded from audit values. The global favicon, authentication and session
   policies, UI language, and notification delivery configuration are unchanged.
+
+### Department management
+
+Departments belong to the active institution. The application uses the
+institution as its campus boundary. The additive SQLite migration creates
+department, member-assignment, and head-assignment tables. Composite foreign
+keys prevent cross-institution links, and partial unique indexes enforce one
+open assignment per member and one head per department.
+
+- `GET/POST /api/workspace/departments` lists or creates departments.
+  Listing supports name/code search, status, sort, and 15 items per page.
+- `GET/PUT /api/workspace/departments/{id}` reads or edits a department.
+  Details include 25 current assignments per page and bounded recent history.
+- `PATCH /api/workspace/departments/{id}/status` activates, deactivates, or
+  archives. Archive requires an inactive department with no open assignments.
+  Archived records and history are retained.
+- `GET /api/workspace/departments/{id}/candidates` searches eligible institution
+  faculty and staff. `POST .../{id}/assignments` assigns a member.
+  `DELETE .../{id}/assignments/{assignmentId}?version=N` ends an assignment.
+- `PUT /api/workspace/departments/{id}/head` assigns or replaces an eligible
+  faculty head. Pass a null assignment to remove the head.
+
+Updates use the department version and return 409 on stale edits. Access is
+controlled by the `departments:read`, `departments:create`,
+`departments:update`, `departments:archive`, `departments:assign_hod`, and
+`departments:manage_members` permissions. A current, eligible head derives
+read-only access to their active department. This does not change their
+institutional role or grant access to other modules. End head assignments
+before suspending, archiving, or moving a head to an ineligible membership role.
+
+Faculty and staff counts use enabled, open assignments. A person may be
+assigned to multiple departments, so counts describe assignments rather
+than unique people across the institution. Separate campuses, student
+enrollments, department programs, and primary-assignment designations are
+outside the current data model. Department exports are not exposed.
+
+## Academic Structure
+
+The Academic Management workspace is available at `/workspace/academic`.
+It uses institution-scoped degree, program, subject, regulation, curriculum,
+batch, section, and event tables. The additive startup migration creates the
+tables and indexes and adds academic permissions to the permission registry.
+Campus Settings remains the source for academic years, scheduled terms,
+holidays, and working days. Academic year starts identify years in regulations
+and batches. Referenced year dates cannot be removed or changed through either
+settings surface.
+
+The workspace API is under `/api/workspace/academic`:
+
+| Method and path | Function |
+| --- | --- |
+| GET `/overview` | Scoped counts, distributions, current year, and upcoming events |
+| GET, PUT `/periods` | Read or update the shared, versioned academic settings |
+| GET `/calendar?start=YYYY-MM-DD&end=YYYY-MM-DD` | Terms, holidays, and active events in a bounded range |
+| GET `/department-choices?q=` | Institution department search for profile forms |
+| GET, POST `/{kind}` | List or create degrees, programs, subjects, regulations, curricula, batches, sections, or events |
+| GET, PUT `/{kind}/{id}` | Read or update one record |
+
+Use `q`, `status`, `page`, `sort`, and `direction` on directory requests.
+Writes use the current record version and return HTTP 409 for stale versions.
+Curricula start as drafts, validate allocations against program semesters and
+credit requirements on publication, and snapshot semester names and subject
+names, codes, and credits. Revisions create new records. Admission batches
+retain their original curriculum association. Archival preserves records and
+requires dependent records to be archived first.
+
+Institution-wide access requires `academic:read`. Writes require the matching
+`academic:{kind}_manage` permission. Publishing and archiving curricula require
+`academic:curricula_publish`. Academic period writes require
+`academic:periods_manage`. Active department heads receive derived read access
+to the programs, subjects, curricula, batches, and sections in their current
+department assignments. These assignments confer read access only.
+
+Campuses use the existing institution boundary. Scheduled terms are institution
+calendar periods. Program semester definitions and their curriculum allocations
+are separate. Examination events are calendar markers. Student enrollment,
+faculty allocation, subject prerequisites, and examination scheduling are
+outside this version of the module.
+
+## Student Management
+
+The administrative workspace is at `/workspace/academic/students`. Linked
+students use `/workspace/student-portal`. The additive startup migration adds
+student identities, enrollment history, lifecycle events, CSV import receipts,
+and rate-limit counters. Run the updated backend to apply it.
+
+Profiles are separate from users and memberships. The institution ID and
+generated student number identify a permanent profile. Number prefixes use the
+institution code and fall back to STU. The per-institution sequence and assigned
+number survive profile changes. Registration and optional
+admission numbers are institution-unique, while roll numbers are unique among
+open enrollments in a section. A section determines its batch, program,
+department and published curriculum. Enrollments preserve display snapshots
+and previous assignments. Referenced term dates remain available in Campus
+Settings. Only open enrollments consume capacity. Administrative progression
+is manual and requires an explicit effective date.
+
+The API base is `/api/workspace/students`:
+
+| Method and path | Function |
+| --- | --- |
+| GET, POST `/` (base without trailing slash) | Search, filter and paginate, or admit |
+| GET `/overview` | Scoped analytics and recent admissions |
+| GET `/choices/{kind}` | Search departments, programs, batches, sections, and terms |
+| GET, PUT `/{id}` | View history and profile, or edit authorized profile fields |
+| POST `/{id}/transition` | Transfer, promote, or change enrollment status |
+| PUT `/{id}/account?unlink=false` | Link or unlink the matching institutional student membership |
+| POST `/{id}/invite` | Send a student invitation through the existing mail service |
+| POST `/bulk-archive` | Archive eligible selected records in one transaction |
+| GET `/import-template`, POST `/import?preview=true` | Download the strict template and validate or commit |
+| GET `/export` | Download a restricted and audited CSV |
+
+`GET /api/workspace/student-portal` returns only the signed-in user's linked
+profile, and `GET /api/workspace/student-portal/calendar` returns the
+institution academic calendar for the requested bounded date range.
+
+Directory search uses `q`, `status`, `departmentId`, `programId`, `batchId`,
+`sectionId`, `semester`, `sort`, `direction`, and `page`. Mutations on existing
+students require the current version. Student membership suspension and
+reactivation use the existing Members module. Invitations create or activate
+memberships through the existing signup flow. An administrator then links the
+matching student email.
+
+An import is atomic and limited to 100 rows. Use academic section IDs from
+the section details or choices API and the exact term start date. Preview
+rolls back all provisional writes. Commit revalidates all rows and protects
+against replay of the same CSV. The export omits email, phone, address,
+guardians, and authentication information.
+
+Account linking, personal contact access, lifecycle operations, and import and
+export have separate permissions. Current department heads have academic
+read access scoped to their departments. Guardian contact designation confers
+no portal access. Student documents require private file storage and remain
+outside this implementation. Attendance, marks, fees, announcements, and
+automatic academic promotion require their own supported modules.

@@ -6,7 +6,7 @@ type Role = RoleCatalog['roles'][number]
 const newRole: Role = { id: '', name: '', description: '', permissions: [], members: 0, version: 1, system: false }
 const modules: Record<string, string> = {
   dashboard: 'Dashboard', members: 'Members', access_requests: 'Access Requests',
-  roles: 'Roles & Permissions', permissions: 'Roles & Permissions', audit_logs: 'Audit Logs', settings: 'Campus Settings',
+  roles: 'Roles & Permissions', permissions: 'Roles & Permissions', audit_logs: 'Audit Logs', settings: 'Campus Settings', departments: 'Departments', academic: 'Academic Management', students: 'Students',
 }
 
 export function RolesPage({ canEdit }: { canEdit: boolean }) {
