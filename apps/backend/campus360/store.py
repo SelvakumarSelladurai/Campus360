@@ -8,6 +8,7 @@ from time import time
 from pwdlib import PasswordHash
 
 from .campus_settings import email_allowed, membership_rules, migrate_settings, workspace_presentation
+from .departments import has_department_scope, migrate_departments
 from .rbac import AuthorizationError, audit, effective_permissions, migrate
 
 passwords = PasswordHash.recommended()
@@ -113,6 +114,7 @@ class AuthStore:
 
             migrate(db)
             migrate_settings(db)
+            migrate_departments(db)
 
     def find_user(self, email: str):
         with self.connect() as db:
@@ -166,6 +168,8 @@ class AuthStore:
             if active is None and len(memberships) == 1:
                 active = memberships[0]
             permissions = sorted(effective_permissions(db, user["id"], active["id"])) if active else []
+            if active and "departments:read" not in permissions and has_department_scope(db, user["id"], active["id"]):
+                permissions.append("departments:read_assigned")
             presentation = workspace_presentation(db, active["id"]) if active else None
         return {
             "presentation": presentation,
@@ -369,6 +373,9 @@ class AuthStore:
             permissions = effective_permissions(db, actor_id, institution_id)
             if "dashboard:read" not in permissions:
                 return None
+            department_count = db.execute("""
+                SELECT COUNT(*) FROM departments WHERE institution_id = ? AND status = 'active'
+            """, (institution_id,)).fetchone()[0] if "departments:read" in permissions else None
 
             roles = db.execute("""
                 SELECT COALESCE(r.name, m.role) AS role, COUNT(*) AS count
@@ -408,6 +415,7 @@ class AuthStore:
             daily_counts.setdefault(row["day"], {})[row["status"]] = row["count"]
         return {
             "memberCount": sum(row["count"] for row in roles),
+            "activeDepartmentCount": department_count,
             "activeMemberCount": states["active"],
             "suspendedMemberCount": states["suspended"],
             "unknownJoinDates": states["unknown"],

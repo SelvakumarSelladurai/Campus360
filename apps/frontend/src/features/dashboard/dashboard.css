@@ -311,3 +311,5 @@
 .settings-save-dialog h2 { font-size: 1.25rem; }
 .settings-save-dialog p { margin-top: .4rem; color: var(--dashboard-muted); }
 .settings-save-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .55rem; margin-top: 1.35rem; }
+
+.department-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .8rem; }

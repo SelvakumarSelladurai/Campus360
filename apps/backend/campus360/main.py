@@ -6,7 +6,7 @@ from pathlib import Path
 from secrets import token_urlsafe
 from typing import Annotated, Literal
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Path as ApiPath, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
@@ -16,9 +16,13 @@ from starlette.concurrency import run_in_threadpool
 from .campus_settings import CampusSettings, LOGO_LIMIT, sanitize_logo
 from .settings_models import BasicRole, SettingsUpdate, WorkspacePresentation
 from .auth_mail import auth_mail_sender
+from .department_models import DepartmentHead, DepartmentMember, DepartmentProfile, DepartmentStatus, DepartmentUpdate
+from .departments import Departments
 from .member_management import MemberManagement
 from .rbac import AuthorizationError, RoleStore, audit
 from .store import AuthStore, passwords
+
+DepartmentId = Annotated[int, ApiPath(gt=0, le=9_007_199_254_740_991)]
 
 COOKIE = "campus360_session"
 LOCAL_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
@@ -160,6 +164,7 @@ class DashboardGrowth(BaseModel):
 class AdministratorDashboard(BaseModel):
     institutionId: int
     memberCount: int
+    activeDepartmentCount: int | None
     activeMemberCount: int
     suspendedMemberCount: int
     unknownJoinDates: int
@@ -186,6 +191,7 @@ def create_app(
     roles = RoleStore(store)
     management = MemberManagement(store)
     campus = CampusSettings(store)
+    departments = Departments(store)
     frontend_origin = origin or "http://localhost:5173"
     deliver_mail = auth_mail_sender(database=database, local=not secure_cookie) if origin or not secure_cookie else None
 
@@ -206,7 +212,7 @@ def create_app(
 
     @app.exception_handler(RequestValidationError)
     async def invalid_body(request: Request, error: RequestValidationError):
-        if request.url.path.startswith("/api/workspace/settings"):
+        if request.url.path.startswith(("/api/workspace/settings", "/api/workspace/departments")):
             issues = error.errors()
             if issues:
                 issue = issues[0]
@@ -227,14 +233,14 @@ def create_app(
                 audit(db, actor, institution, "authorization.denied", permission, {"method": request.method})
         return JSONResponse({"detail": str(error)}, status_code=error.status)
 
-    def require_permission(request: Request, permission: str):
+    def require_permission(request: Request, permission: str, alternative: str | None = None):
         session = current_session(request)
         active = session["activeInstitution"]
         if active is None:
             raise AuthorizationError("An active institution membership is required.")
         actor, institution = session["user"]["id"], active["id"]
         request.state.permission_scope = (actor, institution, permission)
-        if permission not in session["permissions"]:
+        if permission not in session["permissions"] and alternative not in session["permissions"]:
             raise AuthorizationError("Permission required.")
         return actor, institution
 
@@ -352,6 +358,65 @@ def create_app(
         q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000),
     ):
         return management.request_history(*require_permission(request, "access_requests:read"), status, q.strip(), page)
+
+    @app.get("/api/workspace/departments")
+    def list_departments(
+        request: Request, q: str = Query(default="", max_length=120),
+        status: Literal["", "active", "inactive", "archived"] = "",
+        page: int = Query(default=1, ge=1, le=10000),
+        sort: Literal["name", "code", "updated"] = "name",
+        direction: Literal["asc", "desc"] = "asc",
+    ):
+        return departments.list(*require_permission(request, "departments:read", "departments:read_assigned"),
+                                q.strip(), status, page, sort, direction)
+
+    @app.post("/api/workspace/departments", status_code=201)
+    def create_department(details: DepartmentProfile, request: Request):
+        require_origin(request)
+        return {"id": departments.save(*require_permission(request, "departments:create"), details)}
+
+    @app.get("/api/workspace/departments/{department}")
+    def department_detail(department: DepartmentId, request: Request, page: int = Query(default=1, ge=1, le=10000)):
+        return departments.detail(*require_permission(request, "departments:read", "departments:read_assigned"), department, page)
+
+    @app.put("/api/workspace/departments/{department}")
+    def update_department(department: DepartmentId, details: DepartmentUpdate, request: Request):
+        require_origin(request)
+        profile = DepartmentProfile.model_validate(details.model_dump(exclude={"version"}))
+        return {"id": departments.save(*require_permission(request, "departments:update"), profile, department, details.version)}
+
+    @app.patch("/api/workspace/departments/{department}/status", status_code=204)
+    def department_status(department: DepartmentId, details: DepartmentStatus, request: Request):
+        require_origin(request)
+        permission = "departments:archive" if details.status == "archived" else "departments:update"
+        departments.status(*require_permission(request, permission), department, details.version, details.status)
+        return Response(status_code=204)
+
+    @app.get("/api/workspace/departments/{department}/candidates")
+    def department_candidates(department: DepartmentId, request: Request, q: str = Query(default="", max_length=120)):
+        return departments.candidates(*require_permission(request, "departments:manage_members"), department, q.strip())
+
+    @app.post("/api/workspace/departments/{department}/assignments", status_code=204)
+    def assign_department_member(department: DepartmentId, details: DepartmentMember, request: Request):
+        require_origin(request)
+        departments.assign(*require_permission(request, "departments:manage_members"),
+                           department, details.version, details.memberId)
+        return Response(status_code=204)
+
+    @app.delete("/api/workspace/departments/{department}/assignments/{assignment}", status_code=204)
+    def end_department_assignment(department: DepartmentId, assignment: DepartmentId, request: Request,
+                                  version: int = Query(ge=1, le=9_007_199_254_740_991)):
+        require_origin(request)
+        departments.unassign(*require_permission(request, "departments:manage_members"),
+                             department, version, assignment)
+        return Response(status_code=204)
+
+    @app.put("/api/workspace/departments/{department}/head", status_code=204)
+    def department_head(department: DepartmentId, details: DepartmentHead, request: Request):
+        require_origin(request)
+        departments.head(*require_permission(request, "departments:assign_hod"),
+                         department, details.version, details.assignmentId)
+        return Response(status_code=204)
 
     @app.get("/api/workspace/settings")
     def get_campus_settings(request: Request):

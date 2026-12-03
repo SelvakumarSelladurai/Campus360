@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   LuArrowDownUp, LuArrowRight, LuBuilding2, LuCheck, LuCircleAlert, LuClipboardList,
   LuLayoutDashboard, LuLogOut, LuRefreshCw, LuUsersRound,
@@ -9,7 +9,7 @@ import { RequestActivity } from './request-activity'
 import { MemberDistribution } from './member-distribution'
 import { requestStatuses } from './analytics'
 import { AccessQueuePage } from '../auth/pages/access-queue-page'
-import { can, workspacePermissions, type WorkspaceView } from '../auth/permissions'
+import { can, canOpenWorkspace, workspacePermissions, type WorkspaceView } from '../auth/permissions'
 import { AuditPage, RolesPage } from './roles-page'
 import { MemberDetails } from './member-details'
 import { CampusSettingsPage } from './campus-settings-page'
@@ -18,6 +18,10 @@ import { InstitutionPresentation, useInstitutionDates, type Presentation } from 
 import { InvitationsPage } from './invitations-page'
 import { MemberDirectory } from './member-directory'
 import './dashboard.css'
+
+const DepartmentDirectory = lazy(() => import('../departments/department-directory').then(({ DepartmentDirectory }) => ({ default: DepartmentDirectory })))
+const DepartmentDetails = lazy(() => import('../departments/department-details').then(({ DepartmentDetails }) => ({ default: DepartmentDetails })))
+const departmentLoading = <div className="dashboard-panel dashboard-skeleton" role="status"><span className="sr-only">Loading departments…</span></div>
 
 type DashboardState =
   | { status: 'loading' | 'error' | 'sign-in' | 'denied' }
@@ -60,12 +64,12 @@ function DashboardLayout({ view, permissions, institution, user, canSwitch, sign
   const [state, setState] = useState<DashboardState>({ status: 'loading' })
   const [revision, setRevision] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
-  const { memberId } = useParams()
+  const { memberId, departmentId } = useParams()
   const [period, setPeriod] = useState<7 | 30>(7)
   const [collapsed, setCollapsed] = useState(false)
   const drawer = useRef<HTMLDialogElement>(null)
 
-  const allowed = can(permissions, workspacePermissions[view])
+  const allowed = canOpenWorkspace(permissions, view)
   const canReview = can(permissions, workspacePermissions.requests)
 
   useEffect(() => {
@@ -99,11 +103,12 @@ function DashboardLayout({ view, permissions, institution, user, canSwitch, sign
   if (state.status === 'sign-in') return <Navigate to="/login" replace />
   const overview = state.status === 'ready' ? state.overview : null
   const isOverview = view === 'overview'
-  const title = { overview: 'Overview', settings: 'Campus Settings', members: 'Members', 'member-detail': 'Member details', invitations: 'Invitations', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
+  const title = { overview: 'Overview', settings: 'Campus Settings', departments: 'Departments', 'department-detail': 'Department details', members: 'Members', 'member-detail': 'Member details', invitations: 'Invitations', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
   const links = [
     can(permissions, workspacePermissions.overview) && { to: '/workspace', icon: LuLayoutDashboard, label: 'Overview', current: isOverview },
     can(permissions, workspacePermissions.members) && { to: '/workspace/members', icon: LuUsersRound, label: 'Members', current: view === 'members' || view === 'member-detail' },
     can(permissions, workspacePermissions.invitations) && { to: '/workspace/invitations', icon: LuArrowRight, label: 'Invitations', current: view === 'invitations' },
+    canOpenWorkspace(permissions, 'departments') && { to: '/workspace/departments', icon: LuBuilding2, label: 'Departments', current: view === 'departments' || view === 'department-detail' },
     can(permissions, workspacePermissions.settings) && { to: '/workspace/settings', icon: LuBuilding2, label: 'Campus Settings', current: view === 'settings' },
     canReview && { to: '/workspace/access-requests', icon: LuClipboardList, label: 'Access requests', current: view === 'requests' },
     can(permissions, workspacePermissions.roles) && { to: '/workspace/roles', icon: LuCheck, label: 'Roles & Permissions', current: view === 'roles' },
@@ -200,6 +205,8 @@ function DashboardLayout({ view, permissions, institution, user, canSwitch, sign
             : view === 'members' ? <MemberDirectory institutionId={institution.id} userId={user.id} canManage={can(permissions, 'members:update') && can(permissions, 'roles:manage')} />
             : view === 'member-detail' && memberId ? <MemberDetails key={memberId} id={memberId} institutionId={institution.id} permissions={permissions} userId={user.id} />
             : view === 'invitations' ? <InvitationsPage />
+            : view === 'departments' ? <Suspense fallback={departmentLoading}><DepartmentDirectory institutionId={institution.id} permissions={permissions} /></Suspense>
+            : view === 'department-detail' && departmentId ? <Suspense fallback={departmentLoading}><DepartmentDetails key={departmentId} id={departmentId} institutionId={institution.id} permissions={permissions} /></Suspense>
             : view === 'settings' ? <CampusSettingsPage institutionId={institution.id} editable={can(permissions, 'settings:update')} canReadAudit={can(permissions, 'audit_logs:read')} onSaved={onSettingsChanged} />
             : view === 'roles' ? <RolesPage canEdit={can(permissions, 'permissions:manage')} />
             : view === 'audit' ? <AuditPage />
@@ -236,6 +243,7 @@ function DashboardLayout({ view, permissions, institution, user, canSwitch, sign
               <button className="btn btn-sm btn-outline" type="button" onClick={exportActivity}>Export activity CSV</button>
               {can(permissions, workspacePermissions.members) && <Link className="btn btn-sm btn-outline" to="/workspace/members">View members</Link>}
             </div>
+            {overview.activeDepartmentCount !== null && <Link className="dashboard-panel dashboard-message text-link" to="/workspace/departments">{overview.activeDepartmentCount} active departments <LuArrowRight aria-hidden="true" className="inline" /></Link>}
             <DashboardData overview={overview} period={period} canReview={canReview} />
             {can(permissions, 'audit_logs:read') && <AuditPage preview />}
           </>}

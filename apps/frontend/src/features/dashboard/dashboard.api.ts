@@ -5,6 +5,7 @@ const count = z.number().int().nonnegative()
 const dashboardSchema = z.object({
   institutionId: z.number().int().positive(),
   memberCount: count,
+  activeDepartmentCount: count.nullable(),
   activeMemberCount: count,
   suspendedMemberCount: count,
   unknownJoinDates: count,

@@ -14,9 +14,18 @@ PERMISSIONS = {
     "permissions:manage": "Configure permissions for custom roles",
     "settings:read": "View institution settings",
     "settings:update": "Change institution settings and branding",
+    "departments:read": "Read all departments in this institution",
+    "departments:create": "Create departments",
+    "departments:update": "Edit, activate or deactivate departments",
+    "departments:archive": "Archive departments",
+    "departments:assign_hod": "Assign or remove a department head",
+    "departments:manage_members": "Manage department assignments",
     "audit_logs:read": "View institution audit logs",
 }
-DELEGATABLE = frozenset(PERMISSIONS) - {"roles:manage", "permissions:manage", "members:update", "members:invite", "settings:update"}
+DELEGATABLE = frozenset(PERMISSIONS) - {
+    "roles:manage", "permissions:manage", "members:update", "members:invite", "settings:update",
+    "departments:assign_hod", "departments:manage_members", "departments:archive",
+}
 SYSTEM_ROLES = {
     "super_admin": "Super Admin",
     "administrator": "Campus Admin",
@@ -127,6 +136,14 @@ def audit(db, actor: int, institution: int, action: str, resource: str, details=
     """, (institution, actor, action, resource, int(time()), json.dumps(details or {}, sort_keys=True)))
 
 
+def protect_department_head(db, institution, member, role, disabled):
+    if (disabled or role not in ("faculty", "hod")) and db.execute("""
+        SELECT 1 FROM department_heads h JOIN department_assignments a ON a.id = h.assignment_id
+        WHERE h.institution_id = ? AND a.user_id = ? AND h.ended_at IS NULL
+    """, (institution, member)).fetchone():
+        raise AuthorizationError("End the member’s department head assignments before this change.", 409)
+
+
 class RoleStore:
     def __init__(self, store):
         self.store = store
@@ -224,6 +241,7 @@ class RoleStore:
             desired = {row[0] for row in db.execute("SELECT permission_id FROM role_permissions WHERE role_id = ?", (role,))}
             if not desired <= held:
                 raise AuthorizationError("Role cannot be granted.")
+            protect_department_head(db, institution, member, role, suspended)
             if current["role"] in ("administrator", "super_admin") and not current["suspended"]:
                 remaining = db.execute("""
                     SELECT COUNT(*) FROM memberships WHERE institution_id = ? AND role IN ('administrator', 'super_admin')

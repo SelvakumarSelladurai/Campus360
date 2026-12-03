@@ -1,6 +1,8 @@
 export const workspacePermissions = {
   overview: 'dashboard:read',
   settings: 'settings:read',
+  departments: 'departments:read',
+  'department-detail': 'departments:read',
   members: 'members:read',
   'member-detail': 'members:read',
   invitations: 'members:invite',
@@ -13,4 +15,9 @@ export type WorkspaceView = keyof typeof workspacePermissions
 
 export function can(permissions: readonly string[], permission: string) {
   return permissions.includes(permission)
+}
+
+export function canOpenWorkspace(permissions: readonly string[], view: WorkspaceView) {
+  return can(permissions, workspacePermissions[view])
+    || ((view === 'departments' || view === 'department-detail') && can(permissions, 'departments:read_assigned'))
 }

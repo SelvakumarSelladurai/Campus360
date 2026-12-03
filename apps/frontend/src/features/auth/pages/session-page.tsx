@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { Button } from '../../../components/ui/button'
 import { Spinner } from '../../../components/ui/spinner'
 import AuthLayout from '../../../layouts/auth-layout'
-import { AdminDashboard } from '../../dashboard/admin-dashboard'
 import { authService, getAuthErrorMessage } from '../api/auth.api'
 import type { ActiveSession } from '../auth.types'
-import { can, workspacePermissions, type WorkspaceView } from '../permissions'
+import { canOpenWorkspace, workspacePermissions, type WorkspaceView } from '../permissions'
 import { AuthBrandPanel } from '../components/auth-brand-panel'
+
+const AdminDashboard = lazy(() => import('../../dashboard/admin-dashboard').then(({ AdminDashboard }) => ({ default: AdminDashboard })))
 
 type SessionState =
   | { status: 'loading' }
@@ -74,9 +75,9 @@ export function SessionPage({ institutionSelection = false, view = 'overview' }:
     return <Navigate to="/select-institution" replace />
   }
   if (session && active && !institutionSelection &&
-    (view !== 'overview' || Object.values(workspacePermissions).some((permission) => can(session.permissions, permission)))) {
+    (view !== 'overview' || Object.keys(workspacePermissions).some((item) => canOpenWorkspace(session.permissions, item as WorkspaceView)))) {
     return (
-      <AdminDashboard
+      <Suspense fallback={<AuthLayout brandPanel={<AuthBrandPanel />}><p className="form-notice" role="status">Loading workspace…</p></AuthLayout>}><AdminDashboard
         view={view}
         permissions={session.permissions}
         presentation={session.presentation}
@@ -88,7 +89,7 @@ export function SessionPage({ institutionSelection = false, view = 'overview' }:
         signingOut={signingOut}
         signOutError={actionError}
         onSignOut={() => void signOut()}
-      />
+      /></Suspense>
     )
   }
   if (session && view !== 'overview') return <AuthLayout brandPanel={<AuthBrandPanel />}>

@@ -236,3 +236,38 @@ campus-level access rules need a separate campus model.
   are versioned and audited. Contact fields and uploaded image content are
   excluded from audit values. The global favicon, authentication and session
   policies, UI language, and notification delivery configuration are unchanged.
+
+### Department management
+
+Departments belong to the active institution. The application uses the
+institution as its campus boundary. The additive SQLite migration creates
+department, member-assignment, and head-assignment tables. Composite foreign
+keys prevent cross-institution links, and partial unique indexes enforce one
+open assignment per member and one head per department.
+
+- `GET/POST /api/workspace/departments` lists or creates departments.
+  Listing supports name/code search, status, sort, and 15 items per page.
+- `GET/PUT /api/workspace/departments/{id}` reads or edits a department.
+  Details include 25 current assignments per page and bounded recent history.
+- `PATCH /api/workspace/departments/{id}/status` activates, deactivates, or
+  archives. Archive requires an inactive department with no open assignments.
+  Archived records and history are retained.
+- `GET /api/workspace/departments/{id}/candidates` searches eligible institution
+  faculty and staff. `POST .../{id}/assignments` assigns a member.
+  `DELETE .../{id}/assignments/{assignmentId}?version=N` ends an assignment.
+- `PUT /api/workspace/departments/{id}/head` assigns or replaces an eligible
+  faculty head. Pass a null assignment to remove the head.
+
+Updates use the department version and return 409 on stale edits. Access is
+controlled by the `departments:read`, `departments:create`,
+`departments:update`, `departments:archive`, `departments:assign_hod`, and
+`departments:manage_members` permissions. A current, eligible head derives
+read-only access to their active department. This does not change their
+institutional role or grant access to other modules. End head assignments
+before suspending, archiving, or moving a head to an ineligible membership role.
+
+Faculty and staff counts use enabled, open assignments. A person may be
+assigned to multiple departments, so counts describe assignments rather
+than unique people across the institution. Separate campuses, student
+enrollments, department programs, and primary-assignment designations are
+outside the current data model. Department exports are not exposed.

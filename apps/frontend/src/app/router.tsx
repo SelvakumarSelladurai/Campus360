@@ -18,6 +18,7 @@ function AuthShell() {
       '/select-institution': 'Choose an institution',
       '/workspace': 'Institution workspace',
       '/workspace/members': 'Members',
+      '/workspace/departments': 'Departments',
       '/workspace/settings': 'Campus Settings',
       '/workspace/invitations': 'Invitations',
       '/workspace/roles': 'Roles & Permissions',
@@ -95,6 +96,8 @@ export default function Router() {
           <Route path="/workspace" element={<SessionPage />} />
           <Route path="/workspace/members" element={<SessionPage view="members" />} />
           <Route path="/workspace/members/:memberId" element={<SessionPage view="member-detail" />} />
+          <Route path="/workspace/departments" element={<SessionPage view="departments" />} />
+          <Route path="/workspace/departments/:departmentId" element={<SessionPage view="department-detail" />} />
           <Route path="/workspace/settings" element={<SessionPage view="settings" />} />
           <Route path="/workspace/invitations" element={<SessionPage view="invitations" />} />
           <Route path="/workspace/roles" element={<SessionPage view="roles" />} />
