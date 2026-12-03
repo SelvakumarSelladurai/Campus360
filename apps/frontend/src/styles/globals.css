@@ -145,6 +145,7 @@ body { margin: 0; }
 
 .input::placeholder { color: #60697f; font-size: .875rem; }
 .auth-form .input-with-action { padding-right: 48px; }
+.auth-form .reset-code-input { padding-inline: 14px; letter-spacing: .18em; font-variant-numeric: tabular-nums; }
 .auth-form .input[aria-invalid="true"] { border-color: var(--error); }
 
 .password-toggle {

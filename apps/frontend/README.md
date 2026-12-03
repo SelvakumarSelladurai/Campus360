@@ -16,18 +16,22 @@ npm run build
 ## Authentication integration
 
 The frontend calls the same origin by default. Vite forwards `/api` to port
-8000 in development. For local setup and deployment, see
+9000 in development. For local setup and deployment, see
 [the backend guide](../backend/README.md). The authentication contract is:
 
 - `POST /api/auth/login` receives `{ email, password }`. On success, establish
   a server-managed session with an HTTP-only, secure cookie and return
   `{ "next": "workspace" }` or `{ "next": "institution-selection" }`.
-- `GET /api/auth/session` reads the cookie and returns `{ user, memberships }`
+- `GET /api/auth/session` reads the cookie and returns `{ user, memberships, activeInstitution }`
   or HTTP 401. The workspace routes use it to restore a session after refresh.
+- `POST /api/auth/session/institution` validates and saves the selected institution.
+  Users with multiple memberships can switch from the workspace.
 - `POST /api/auth/logout` revokes the server session and clears the cookie.
-- `POST /api/auth/password-reset` receives `{ email }` and returns a generic
-  success status regardless of account existence. The server sends and
-  verifies expiring reset links.
+- `POST /api/auth/password-reset` receives `{ email }` and returns HTTP 202
+  regardless of account existence. Enter the emailed code on `/forgot-password`.
+  `POST /api/auth/password-reset/verify` exchanges the code for a reset token.
+  `POST /api/auth/password-reset/complete` consumes the token and revokes
+  existing sessions when the new password is saved.
 - `POST /api/auth/invitations/accept` receives `{ token, name, password }`.
   The backend creates the account and membership from the invitation and returns
   HTTP 204. An unavailable invite returns HTTP 410. The signup page reads the
@@ -40,8 +44,7 @@ The frontend calls the same origin by default. Vite forwards `/api` to port
   tenant membership and authorization on the server. If the API is on a
   different origin, configure credentialed CORS for the frontend origin.
 
-Password reset and institution switching are pending. The frontend stores no
-password or session token and leaves
+The frontend stores no password or session token and leaves
 session lifetime to the server. Serve `index.html` for frontend routes when
 deploying. Set the HTTPS support, privacy, and terms destinations listed in
 `.env.example` before release.

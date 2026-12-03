@@ -12,11 +12,15 @@ export const mockAuth: AuthService = {
     const multi = address === 'multi@example.test' && password === 'Campus360Demo!'
     const single = address === 'selvakumardurai5973@gmail.com' && password === 'Campus@123'
     if (!multi && !single) throw new AuthError('credentials')
+    const institution = { id: 1, name: 'Campus360 Demo Institution', role: 'student', roleName: 'Student' }
     activeSession = {
       user: { id: 1, name: 'Campus360 Demo', email: address },
-      memberships: [{ id: 1, name: 'Campus360 Demo Institution', role: 'student' }],
+      memberships: [institution],
+      permissions: [],
+      presentation: null,
+      activeInstitution: multi ? null : institution,
     }
-    if (multi) activeSession.memberships.push({ id: 2, name: 'Demo Partner Institution', role: 'student' })
+    if (multi) activeSession.memberships.push({ id: 2, name: 'Demo Partner Institution', role: 'student', roleName: 'Student' })
     return { next: multi ? 'institution-selection' : 'workspace' }
   },
 
@@ -24,11 +28,26 @@ export const mockAuth: AuthService = {
     await delay()
   },
 
+  async verifyPasswordReset() {
+    throw new AuthError('reset-code')
+  },
+  async completePasswordReset() {
+    throw new AuthError('reset-link')
+  },
+
   async acceptInvitation() {
     throw new AuthError('unavailable')
   },
 
   async getSession() {
+    return activeSession
+  },
+
+  async selectInstitution(institutionId) {
+    if (!activeSession) return null
+    const institution = activeSession.memberships.find(({ id }) => id === institutionId)
+    if (!institution) throw new AuthError('institution')
+    activeSession = { ...activeSession, activeInstitution: institution }
     return activeSession
   },
 

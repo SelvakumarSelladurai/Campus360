@@ -4,24 +4,23 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(auth): implement backend login and session management">
+    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(academics): add academic structure and curriculum management">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/academic.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/academic.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/campus_settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/campus_settings.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/main.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/seed_dev.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/seed_dev.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/rbac.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/rbac.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/store.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/store.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/.env.example" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/.env.example" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/tests/test_departments.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/tests/test_departments.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/app/router.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/app/router.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.api.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.mock.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/api/auth.mock.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.schema.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.schema.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.types.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/auth.types.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/index.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/auth-info-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/auth-info-page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/login-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/login-page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/academic/academic-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/academic/academic-page.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/signup-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/signup-page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/permissions.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/permissions.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/admin-dashboard.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/admin-dashboard.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/dashboard.css" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/dashboard.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/roles-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/roles-page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/tests/permissions.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/tests/permissions.test.mjs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -36,6 +35,12 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;SelvakumarSelladurai&quot;
+  }
+}</component>
   <component name="GitToolBoxStore">
     <option name="recentBranches">
       <RecentBranches>
@@ -45,20 +50,24 @@
               <option name="branches">
                 <list>
                   <RecentBranch>
-                    <option name="branchName" value="feature/auth-invitations" />
-                    <option name="lastUsedInstant" value="1796063318" />
+                    <option name="branchName" value="feature/academic-structure" />
+                    <option name="lastUsedInstant" value="1796311318" />
                   </RecentBranch>
                   <RecentBranch>
-                    <option name="branchName" value="feature/authentication" />
-                    <option name="lastUsedInstant" value="1796062211" />
+                    <option name="branchName" value="feature/department-management" />
+                    <option name="lastUsedInstant" value="1796304433" />
                   </RecentBranch>
                   <RecentBranch>
-                    <option name="branchName" value="feature/campus360-login" />
-                    <option name="lastUsedInstant" value="1796061849" />
+                    <option name="branchName" value="feature/campus-settings" />
+                    <option name="lastUsedInstant" value="1796240518" />
                   </RecentBranch>
                   <RecentBranch>
-                    <option name="branchName" value="dev" />
-                    <option name="lastUsedInstant" value="1796061848" />
+                    <option name="branchName" value="feature/member-management" />
+                    <option name="lastUsedInstant" value="1796240280" />
+                  </RecentBranch>
+                  <RecentBranch>
+                    <option name="branchName" value="feature/workspace-rbac" />
+                    <option name="lastUsedInstant" value="1796238310" />
                   </RecentBranch>
                 </list>
               </option>
@@ -69,73 +78,105 @@
       </RecentBranches>
     </option>
   </component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;git@github.com:SelvakumarSelladurai/Campus360.git&quot;,
+    &quot;accountId&quot;: &quot;88d43963-ecc8-4313-8cbb-b9a46410ecf9&quot;
+  }
+}</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0000000000024094" />
-      <entry key="MS500" value="1.007580074391283" />
-      <entry key="S2" value="2.0436256829529356" />
-      <entry key="S5" value="5.342805821062329" />
-      <entry key="S10" value="8.656594082091836" />
-      <entry key="S30" value="13.669004241244544" />
-      <entry key="S60" value="18.200584859554734" />
-      <entry key="M2" value="26.046243456015134" />
-      <entry key="M5" value="49.58508804310742" />
-      <entry key="M10" value="83.29345378689092" />
-      <entry key="M15" value="107.28758806324906" />
-      <entry key="M30" value="146.84573589908632" />
-      <entry key="H1" value="176.63219438432407" />
-      <entry key="H2" value="195.23946345740882" />
-      <entry key="H4" value="205.68785812781945" />
-      <entry key="D1" value="215.05113231778543" />
-      <entry key="W1" value="216.71998656338113" />
+      <entry key="MS100" value="1.004480897044963" />
+      <entry key="MS500" value="1.484043789101133" />
+      <entry key="S2" value="3.3136743130274393" />
+      <entry key="S5" value="5.995592064489182" />
+      <entry key="S10" value="9.685478436209756" />
+      <entry key="S30" value="16.323994366840466" />
+      <entry key="S60" value="19.62126662067065" />
+      <entry key="M2" value="24.78358806581624" />
+      <entry key="M5" value="48.10476324473443" />
+      <entry key="M10" value="88.00916361369222" />
+      <entry key="M15" value="121.64588276350285" />
+      <entry key="M30" value="187.56895741322668" />
+      <entry key="H1" value="245.78155882787885" />
+      <entry key="H2" value="285.7803874324482" />
+      <entry key="H4" value="309.43620814135704" />
+      <entry key="D1" value="331.35358054781426" />
+      <entry key="W1" value="335.33061881517966" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
-      <entry key="S2" value="0.0" />
-      <entry key="S5" value="0.0" />
-      <entry key="S10" value="0.0" />
-      <entry key="S30" value="0.0" />
-      <entry key="S60" value="0.0" />
-      <entry key="M2" value="0.0" />
-      <entry key="M5" value="0.0" />
-      <entry key="M10" value="0.0" />
-      <entry key="M15" value="0.0" />
-      <entry key="M30" value="0.0" />
-      <entry key="H1" value="0.0" />
-      <entry key="H2" value="0.0" />
-      <entry key="H4" value="0.0" />
-      <entry key="D1" value="0.0" />
-      <entry key="W1" value="0.0" />
+      <entry key="S2" value="1.5611884325141683E-93" />
+      <entry key="S5" value="9.993806257240427E-38" />
+      <entry key="S10" value="4.342422972242471E-19" />
+      <entry key="S30" value="1.1938775008351428E-6" />
+      <entry key="S60" value="0.0015438983443635818" />
+      <entry key="M2" value="0.05555589657533363" />
+      <entry key="M5" value="0.47696602832055834" />
+      <entry key="M10" value="0.9766859771603725" />
+      <entry key="M15" value="1.2402592149791014" />
+      <entry key="M30" value="1.5749646490170266" />
+      <entry key="H1" value="1.7748035888999902" />
+      <entry key="H2" value="1.884040007511567" />
+      <entry key="H4" value="1.941154270393029" />
+      <entry key="D1" value="1.990069929399128" />
+      <entry key="W1" value="1.9985783905120316" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9726549474145971" />
-      <entry key="MS500" value="1.0019913560628826" />
-      <entry key="S2" value="2.040320987526749" />
-      <entry key="S5" value="5.33908570286141" />
-      <entry key="S10" value="8.653523997414664" />
-      <entry key="S30" value="13.66737225624581" />
-      <entry key="S60" value="18.199490634788166" />
-      <entry key="M2" value="26.045450403314103" />
-      <entry key="M5" value="49.58446513801086" />
-      <entry key="M10" value="83.29291908742691" />
-      <entry key="M15" value="107.28712494998837" />
-      <entry key="M30" value="146.84541606709408" />
-      <entry key="H1" value="176.6320011254656" />
-      <entry key="H2" value="195.23935639493277" />
-      <entry key="H4" value="205.68780166464418" />
-      <entry key="D1" value="215.05112246909164" />
-      <entry key="W1" value="216.719985145265" />
+      <entry key="MS100" value="0.9568771849785896" />
+      <entry key="MS500" value="1.4691454033102613" />
+      <entry key="S2" value="3.305544330521155" />
+      <entry key="S5" value="5.989763666932581" />
+      <entry key="S10" value="9.68072888718819" />
+      <entry key="S30" value="16.32131603356385" />
+      <entry key="S60" value="19.621169467809388" />
+      <entry key="M2" value="24.837708659845774" />
+      <entry key="M5" value="48.579626546252726" />
+      <entry key="M10" value="88.9838319640724" />
+      <entry key="M15" value="122.88440370388801" />
+      <entry key="M30" value="189.1427523905931" />
+      <entry key="H1" value="247.55566696956092" />
+      <entry key="H2" value="287.6640449266458" />
+      <entry key="H4" value="311.3771612938477" />
+      <entry key="D1" value="333.34361547265047" />
+      <entry key="W1" value="337.3291921670437" />
     </decayedShown>
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 0,
+  &quot;fromUser&quot;: false
+}</component>
+  <component name="ProjectId" id="3Mqz8CjoG2P3Zcr14oeeCppRdtL" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
   </component>
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "SONARLINT_PRECOMMIT_ANALYSIS": "true",
-    "git-widget-placeholder": "feature/auth-invitations",
+    "git-widget-placeholder": "feature/academic-structure",
+    "node.js.detected.package.eslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
     "node.js.selected.package.tslint": "(autodetect)",
-    "ts.external.directory.path": "/Applications/PyCharm.app/Contents/plugins/javascript-plugin/jsLanguageServicesImpl/external"
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "studio.ml.bot.history.legacyLocationsMigrated": "true",
+    "ts.external.directory.path": "/Users/selvakumar/Projects/Production_Product/Campus360/apps/frontend/node_modules/typescript/lib"
   }
 }]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-56aff7b04f6f-JavaScript-PY-263.7307.351" />
+        <option value="bundled-python-sdk-342d7f33e45b-e0583fc556d1-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-263.7307.351" />
+      </set>
+    </attachedChunks>
+  </component>
   <component name="TaskManager">
     <task id="LOCAL-00001" summary="feat(auth): implement backend login and session management">
       <option name="closed" value="true" />
@@ -145,11 +186,122 @@
       <option name="project" value="LOCAL" />
       <updated>1796063048312</updated>
     </task>
-    <option name="localTasksCounter" value="2" />
+    <task id="LOCAL-00002" summary="feat(auth): add access requests and invitation-based activation">
+      <option name="closed" value="true" />
+      <created>1796064521929</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1796064521929</updated>
+    </task>
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(auth): add access requests and invitation-based activation" />
+      <created>1796092724285</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796092724285</updated>
+      <workItem from="1796092725381" duration="28000" />
+      <workItem from="1796092862366" duration="53000" />
+      <workItem from="1796093006553" duration="1441000" />
+      <workItem from="1796130969234" duration="2319000" />
+      <workItem from="1796135172259" duration="334000" />
+      <workItem from="1796135520346" duration="584000" />
+      <workItem from="1796141924546" duration="5615000" />
+      <workItem from="1796217774188" duration="10000" />
+      <workItem from="1796217848585" duration="544000" />
+      <workItem from="1796234680528" duration="6689000" />
+      <workItem from="1796303309175" duration="5356000" />
+    </task>
+    <task id="LOCAL-00003" summary="feat(auth): add same-page password reset with email verification">
+      <option name="closed" value="true" />
+      <created>1796145101000</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1796145101000</updated>
+    </task>
+    <task id="LOCAL-00004" summary="feat(auth): add institution selection and workspace switching">
+      <option name="closed" value="true" />
+      <created>1796148505931</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1796148505931</updated>
+    </task>
+    <task id="LOCAL-00005" summary="feat(dashboard): add institution administrator overview">
+      <option name="closed" value="true" />
+      <created>1796149883738</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1796149883738</updated>
+    </task>
+    <task id="LOCAL-00006" summary="feat(dashboard): enhance admin workspace analytics and member directory">
+      <option name="closed" value="true" />
+      <created>1796237166710</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1796237166710</updated>
+    </task>
+    <task id="LOCAL-00007" summary="feat(auth): add institution-scoped role-based access control">
+      <option name="closed" value="true" />
+      <created>1796238377838</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1796238377838</updated>
+    </task>
+    <task id="LOCAL-00008" summary="feat(settings): add institution-scoped campus settings">
+      <option name="closed" value="true" />
+      <created>1796241183635</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1796241183635</updated>
+    </task>
+    <task id="LOCAL-00009" summary="feat(settings): add a themed save confirmation modal">
+      <option name="closed" value="true" />
+      <created>1796241357677</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1796241357677</updated>
+    </task>
+    <task id="LOCAL-00010" summary="feat(departments): add department lifecycle and scoped HOD access">
+      <option name="closed" value="true" />
+      <created>1796306824198</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1796306824198</updated>
+    </task>
+    <task id="LOCAL-00011" summary="feat(academics): add academic structure and curriculum management">
+      <option name="closed" value="true" />
+      <created>1796311423062</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1796311423062</updated>
+    </task>
+    <option name="localTasksCounter" value="12" />
     <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="feat(auth): implement backend login and session management" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(auth): implement backend login and session management" />
+    <MESSAGE value="feat(auth): add access requests and invitation-based activation" />
+    <MESSAGE value="feat(auth): add same-page password reset with email verification" />
+    <MESSAGE value="feat(auth): add institution selection and workspace switching" />
+    <MESSAGE value="feat(dashboard): add institution administrator overview" />
+    <MESSAGE value="feat(dashboard): enhance admin workspace analytics and member directory" />
+    <MESSAGE value="feat(auth): add institution-scoped role-based access control" />
+    <MESSAGE value="feat(settings): add institution-scoped campus settings" />
+    <MESSAGE value="feat(settings): add a themed save confirmation modal" />
+    <MESSAGE value="feat(departments): add department lifecycle and scoped HOD access" />
+    <MESSAGE value="feat(academics): add academic structure and curriculum management" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(academics): add academic structure and curriculum management" />
   </component>
 </project>

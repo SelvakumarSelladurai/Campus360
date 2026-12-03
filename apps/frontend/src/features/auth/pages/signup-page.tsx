@@ -102,6 +102,7 @@ export function SignupPage() {
       )}
       <p className="account-switch">
         Already have an account? <Link className="text-link" to="/login">Sign in</Link>
+        {' · '}<Link className="text-link" to="/forgot-password">Reset your password</Link>
       </p>
     </section>
   )
