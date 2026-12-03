@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { z } from 'zod'
 import { Link } from 'react-router'
 import { can } from '../auth/permissions'
+import { workspaceRequest } from '../dashboard/roles.api'
 import { useWorkspaceData } from '../dashboard/use-workspace-data'
 import {
   changeStudent, downloadStudentCsv, importSchema, listSchema, localDate, overviewSchema, studentBase, studentPath, studentStatus,
@@ -168,11 +169,13 @@ export function StudentDirectory({ institutionId, permissions }: Scope) {
       directory.reload()
       overview.reload()
     }} />}
-    {importOpen && <ImportDialog onClose={() => setImportOpen(false)} onImported={() => { directory.reload(); overview.reload() }} />}
+    {importOpen && <CsvImportDialog onClose={() => setImportOpen(false)} onImported={() => { directory.reload(); overview.reload() }} />}
   </div>
 }
 
-function ImportDialog({ onClose, onImported }: { onClose: () => void; onImported: () => void }) {
+export function CsvImportDialog({ onClose, onImported, resource = 'students' }: {
+  onClose: () => void; onImported: () => void; resource?: 'students' | 'faculty'
+}) {
   const [csv, setCsv] = useState('')
   const [summary, setSummary] = useState<ReturnType<typeof importSchema.parse>>()
   const [error, setError] = useState('')
@@ -185,7 +188,7 @@ function ImportDialog({ onClose, onImported }: { onClose: () => void; onImported
     setBusy(true)
     setError('')
     try {
-      const result = importSchema.parse(await changeStudent(`import?preview=${preview}`, 'POST', { csv }))
+      const result = importSchema.parse(await workspaceRequest(`${resource}/import?preview=${preview}`, { method: 'POST', body: JSON.stringify({ csv }) }))
       setSummary(result)
       if (result.imported && !result.alreadyImported) onImported()
     } catch (cause) {
@@ -196,11 +199,11 @@ function ImportDialog({ onClose, onImported }: { onClose: () => void; onImported
     }
   }
 
-  return <StudentDialog title="Import students" onClose={onClose}>
+  return <StudentDialog title={resource === 'faculty' ? 'Import faculty' : 'Import students'} onClose={onClose}>
     <div className="grid gap-4">
-      <p>Import up to 100 admissions. If any row fails, the file saves no students.</p>
+      <p>Import up to 100 records. If any row fails, the file saves no records.</p>
       <button className="btn btn-sm btn-outline w-fit" onClick={() =>
-        void downloadStudentCsv('import-template', 'student-import-template.csv').catch((cause: Error) => setError(cause.message))}>Download CSV template</button>
+        void downloadStudentCsv('import-template', `${resource}-import-template.csv`, resource).catch((cause: Error) => setError(cause.message))}>Download CSV template</button>
       <label>CSV file<input className="file-input w-full" type="file" accept=".csv,text/csv" disabled={busy} onChange={(event) => {
         const file = event.currentTarget.files?.[0]
         setCsv('')
@@ -212,9 +215,9 @@ function ImportDialog({ onClose, onImported }: { onClose: () => void; onImported
       }} /></label>
       {error && <p role="alert" className="form-error">{error}</p>}
       {summary && <div role="status">
-        {summary.alreadyImported ? <p>This file was already imported.</p> : summary.imported ? <p>Imported {summary.imported} students.</p>
+        {summary.alreadyImported ? <p>This file was already imported.</p> : summary.imported ? <p>Imported {summary.imported} records.</p>
           : summary.errors.length ? <><p>Correct {summary.errors.length} rows and preview again.</p><ul>{summary.errors.map((item) =>
-            <li key={item.row}>Row {item.row} · {item.message}</li>)}</ul></> : <p>{summary.rows} rows passed validation. Confirm to admit these students.</p>}
+            <li key={item.row}>Row {item.row} · {item.message}</li>)}</ul></> : <p>{summary.rows} rows passed validation. Confirm to import these records.</p>}
       </div>}
       <div className="flex flex-wrap gap-2">
         <button className="btn btn-outline" type="button" disabled={!csv || busy} onClick={() => void submit(true)}>{busy ? 'Processing…' : 'Preview import'}</button>

@@ -21,6 +21,7 @@ import './dashboard.css'
 
 const DepartmentDirectory = lazy(() => import('../departments/department-directory').then(({ DepartmentDirectory }) => ({ default: DepartmentDirectory })))
 const DepartmentDetails = lazy(() => import('../departments/department-details').then(({ DepartmentDetails }) => ({ default: DepartmentDetails })))
+const FacultyPage = lazy(() => import('../faculty/faculty-page'))
 const StudentPage = lazy(() => import('../students/student-page'))
 const AcademicPage = lazy(() => import('../academic/academic-page'))
 const academicLoading = <div className="dashboard-panel dashboard-skeleton" role="status"><span className="sr-only">Loading academic management…</span></div>
@@ -106,13 +107,15 @@ function DashboardLayout({ view, permissions, institution, user, canSwitch, sign
   if (state.status === 'sign-in') return <Navigate to="/login" replace />
   const overview = state.status === 'ready' ? state.overview : null
   const isOverview = view === 'overview'
-  const title = { overview: 'Overview', academic: 'Academic Management', students: 'Students', 'student-detail': 'Student profile', 'student-admit': 'Student admission', 'student-portal': 'Student Portal', settings: 'Campus Settings', departments: 'Departments', 'department-detail': 'Department details', members: 'Members', 'member-detail': 'Member details', invitations: 'Invitations', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
+  const title = { overview: 'Overview', academic: 'Academic Management', faculty: 'Faculty', 'faculty-detail': 'Faculty profile', 'faculty-onboard': 'Faculty onboarding', 'faculty-offerings': 'Teaching offerings', 'faculty-portal': 'Faculty Portal', students: 'Students', 'student-detail': 'Student profile', 'student-admit': 'Student admission', 'student-portal': 'Student Portal', settings: 'Campus Settings', departments: 'Departments', 'department-detail': 'Department details', members: 'Members', 'member-detail': 'Member details', invitations: 'Invitations', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
   const links = [
     can(permissions, workspacePermissions.overview) && { to: '/workspace', icon: LuLayoutDashboard, label: 'Overview', current: isOverview },
     can(permissions, workspacePermissions.members) && { to: '/workspace/members', icon: LuUsersRound, label: 'Members', current: view === 'members' || view === 'member-detail' },
     can(permissions, workspacePermissions.invitations) && { to: '/workspace/invitations', icon: LuArrowRight, label: 'Invitations', current: view === 'invitations' },
     canOpenWorkspace(permissions, 'departments') && { to: '/workspace/departments', icon: LuBuilding2, label: 'Departments', current: view === 'departments' || view === 'department-detail' },
     canOpenWorkspace(permissions, 'academic') && { to: '/workspace/academic', icon: LuClipboardList, label: 'Academic Management', current: view === 'academic' },
+    canOpenWorkspace(permissions, 'faculty') && { to: '/workspace/academic/faculty', icon: LuUsersRound, label: 'Faculty', current: view.startsWith('faculty') && view !== 'faculty-portal' },
+    canOpenWorkspace(permissions, 'faculty-portal') && { to: '/workspace/faculty-portal', icon: LuLayoutDashboard, label: 'Faculty Portal', current: view === 'faculty-portal' },
     canOpenWorkspace(permissions, 'students') && { to: '/workspace/academic/students', icon: LuUsersRound, label: 'Students', current: view === 'students' || view === 'student-detail' || view === 'student-admit' },
     canOpenWorkspace(permissions, 'student-portal') && { to: '/workspace/student-portal', icon: LuLayoutDashboard, label: 'Student Portal', current: view === 'student-portal' },
     can(permissions, workspacePermissions.settings) && { to: '/workspace/settings', icon: LuBuilding2, label: 'Campus Settings', current: view === 'settings' },
@@ -213,6 +216,8 @@ function DashboardLayout({ view, permissions, institution, user, canSwitch, sign
             : view === 'invitations' ? <InvitationsPage />
             : view === 'departments' ? <Suspense fallback={departmentLoading}><DepartmentDirectory institutionId={institution.id} permissions={permissions} /></Suspense>
             : view === 'department-detail' && departmentId ? <Suspense fallback={departmentLoading}><DepartmentDetails key={departmentId} id={departmentId} institutionId={institution.id} permissions={permissions} /></Suspense>
+            : view === 'faculty' || view === 'faculty-detail' || view === 'faculty-onboard' || view === 'faculty-offerings' || view === 'faculty-portal'
+              ? <Suspense fallback={<div className="dashboard-panel dashboard-skeleton" role="status"><span className="sr-only">Loading faculty workspace…</span></div>}><FacultyPage institutionId={institution.id} permissions={permissions} view={view} /></Suspense>
             : view === 'students' || view === 'student-detail' || view === 'student-admit' || view === 'student-portal'
               ? <Suspense fallback={<div className="dashboard-panel dashboard-skeleton" role="status"><span className="sr-only">Loading student workspace…</span></div>}><StudentPage institutionId={institution.id} permissions={permissions} view={view} /></Suspense>
             : view === 'academic' ? <Suspense fallback={academicLoading}><AcademicPage institutionId={institution.id} permissions={permissions} /></Suspense>

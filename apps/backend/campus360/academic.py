@@ -236,6 +236,11 @@ class AcademicStore:
             f"SELECT 1 FROM student_enrollments WHERE {enrollment_column}=? AND ends_on IS NULL LIMIT 1", (record_id,)
         ).fetchone():
             raise AuthorizationError("Resolve active student enrollments before retiring this academic record.", 409)
+        teaching_column = "subject_id" if kind == "subjects" else enrollment_column
+        if previous and teaching_column and record["status"] in {"inactive", "archived"} and db.execute(
+            f"SELECT 1 FROM teaching_offerings WHERE {teaching_column}=? AND archived=0 LIMIT 1", (record_id,)
+        ).fetchone():
+            raise AuthorizationError("Archive open teaching offerings before retiring this academic record.", 409)
         if previous and record["status"] == "archived":
             for child, relations in RELATIONS.items():
                 for field, target in relations.items():

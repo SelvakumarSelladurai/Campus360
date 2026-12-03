@@ -4,11 +4,12 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(academics): add academic structure and curriculum management">
+    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(students): add admissions, enrollment management, and student portal">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/README.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/academic.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/academic.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/campus_settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/campus_settings.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/departments.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/departments.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/rbac.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/rbac.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/store.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/store.py" afterDir="false" />
@@ -18,8 +19,11 @@
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/permissions.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/permissions.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/admin-dashboard.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/admin-dashboard.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/dashboard.css" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/dashboard.css" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/roles-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/roles-page.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/students/student-data.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/students/student-data.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/students/student-details.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/students/student-details.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/students/student-directory.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/students/student-directory.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/students/student-fields.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/students/student-fields.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/tests/permissions.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/tests/permissions.test.mjs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -159,7 +163,7 @@
     "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "SONARLINT_PRECOMMIT_ANALYSIS": "true",
-    "git-widget-placeholder": "feature/academic-structure",
+    "git-widget-placeholder": "#11 on feature/academic-structure",
     "node.js.detected.package.eslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
     "node.js.selected.package.tslint": "(autodetect)",

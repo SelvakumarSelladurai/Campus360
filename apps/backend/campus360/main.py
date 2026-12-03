@@ -21,6 +21,11 @@ from .settings_models import BasicRole, SettingsUpdate, WorkspacePresentation
 from .auth_mail import auth_mail_sender
 from .department_models import DepartmentHead, DepartmentMember, DepartmentProfile, DepartmentStatus, DepartmentUpdate
 from .departments import Departments
+from .faculty import HEADERS as FACULTY_CSV_HEADERS, Faculty
+from .faculty_models import (
+    AvailabilityUpdate, EmploymentOptions, FacultyBulk, FacultyMovement, FacultyOnboarding, FacultyStatus,
+    FacultyUpdate, FacultyVersion, TeachingAllocation, TeachingOffering,
+)
 from .member_management import MemberManagement
 from .rbac import AuthorizationError, RoleStore, audit
 from .store import AuthStore, passwords
@@ -200,6 +205,7 @@ def create_app(
     departments = Departments(store)
     academics = AcademicStore(store)
     students = Students(store)
+    faculty = Faculty(store)
     frontend_origin = origin or "http://localhost:5173"
     deliver_mail = auth_mail_sender(database=database, local=not secure_cookie) if origin or not secure_cookie else None
 
@@ -220,7 +226,7 @@ def create_app(
 
     @app.exception_handler(RequestValidationError)
     async def invalid_body(request: Request, error: RequestValidationError):
-        if request.url.path.startswith(("/api/workspace/settings", "/api/workspace/departments", "/api/workspace/academic", "/api/workspace/students", "/api/workspace/student-portal")):
+        if request.url.path.startswith(("/api/workspace/settings", "/api/workspace/departments", "/api/workspace/academic", "/api/workspace/students", "/api/workspace/student-portal", "/api/workspace/faculty")):
             issues = error.errors()
             if issues:
                 issue = issues[0]
@@ -366,6 +372,149 @@ def create_app(
         q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000),
     ):
         return management.request_history(*require_permission(request, "access_requests:read"), status, q.strip(), page)
+
+    def faculty_read(request):
+        return require_permission(request, "faculty:read", "faculty:read_assigned")
+
+    def faculty_write(request, permission):
+        require_origin(request)
+        return require_permission(request, permission)
+
+    @app.get("/api/workspace/faculty")
+    def faculty_directory(request: Request, q: str = Query(default="", max_length=120),
+                          status: FacultyStatus | Literal[""] = "",
+                          department: int | None = Query(default=None, gt=0, le=9_007_199_254_740_991),
+                          designation: str = Query(default="", max_length=160), employment: str = Query(default="", max_length=160),
+                          sort: Literal["name", "employee", "joined"] = "name", direction: Literal["asc", "desc"] = "asc",
+                          page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.directory(*faculty_read(request), q.strip(), status, department, designation, employment, sort, direction, page)
+
+    @app.post("/api/workspace/faculty", status_code=201)
+    def faculty_create(data: FacultyOnboarding, request: Request):
+        scope = faculty_write(request, "faculty:create")
+        students.rate(*scope, "faculty_create", 30)
+        return faculty.onboard(*scope, data)
+
+    @app.get("/api/workspace/faculty/overview")
+    def faculty_overview(request: Request):
+        return faculty.overview(*faculty_read(request))
+
+    @app.get("/api/workspace/faculty/options")
+    def faculty_options(request: Request):
+        return faculty.employment_options(*require_permission(request, "faculty:read"))
+
+    @app.put("/api/workspace/faculty/options")
+    def save_faculty_options(data: EmploymentOptions, request: Request):
+        return faculty.employment_options(*faculty_write(request, "faculty:configure"), data)
+
+    @app.get("/api/workspace/faculty/choices/{kind}")
+    def faculty_choices(kind: Literal["departments","terms","sections","subjects"], request: Request,
+                        q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.choices(*require_permission(request, "faculty:read"), kind, q.strip(), page)
+
+    @app.get("/api/workspace/faculty/offerings")
+    def faculty_offerings(request: Request, q: str = Query(default="", max_length=120),
+                          term: date | None = None, page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.offerings(*faculty_read(request), q.strip(), term.isoformat() if term else "", page)
+
+    @app.post("/api/workspace/faculty/offerings", status_code=201)
+    def faculty_create_offering(data: TeachingOffering, request: Request):
+        return faculty.create_offering(*faculty_write(request, "faculty:teaching_manage"), data)
+
+    @app.post("/api/workspace/faculty/offerings/{key}/archive", status_code=204)
+    def faculty_archive_offering(key: DepartmentId, request: Request):
+        faculty.archive_offering(*faculty_write(request, "faculty:teaching_manage"), key)
+        return Response(status_code=204)
+
+    @app.post("/api/workspace/faculty/offerings/{key}/assignments", status_code=201)
+    def faculty_teaching_assign(key: DepartmentId, data: TeachingAllocation, request: Request):
+        return faculty.assign(*faculty_write(request, "faculty:teaching_manage"), key, data)
+
+    @app.post("/api/workspace/faculty/assignments/{key}/end", status_code=204)
+    def faculty_teaching_end(key: DepartmentId, request: Request):
+        faculty.end_assignment(*faculty_write(request, "faculty:teaching_manage"), key)
+        return Response(status_code=204)
+
+    @app.get("/api/workspace/faculty/import-template")
+    def faculty_import_template(request: Request):
+        require_permission(request, "faculty:import")
+        return Response(",".join(FACULTY_CSV_HEADERS) + "\n",media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="faculty-import-template.csv"'})
+
+    @app.post("/api/workspace/faculty/import")
+    def faculty_import(data: StudentCsv, request: Request, preview: bool = True):
+        scope = faculty_write(request, "faculty:import")
+        students.rate(*scope, "faculty_import", 6)
+        return faculty.import_csv(*scope, data.csv, preview)
+
+    @app.get("/api/workspace/faculty/export")
+    def faculty_export(request: Request):
+        scope = require_permission(request, "faculty:export")
+        students.rate(*scope, "faculty_export", 6)
+        return Response(faculty.export(*scope),media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="faculty.csv"'})
+
+    @app.post("/api/workspace/faculty/bulk-archive")
+    def faculty_bulk_archive(data: FacultyBulk, request: Request):
+        scope = faculty_write(request, "faculty:archive")
+        students.rate(*scope, "faculty_archive", 6)
+        return faculty.bulk(*scope, data)
+
+    @app.get("/api/workspace/faculty/{key}")
+    def faculty_detail(key: DepartmentId, request: Request, page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.detail(*faculty_read(request), key, page)
+
+    @app.put("/api/workspace/faculty/{key}", status_code=204)
+    def faculty_edit(key: DepartmentId, data: FacultyUpdate, request: Request):
+        faculty.update(*faculty_write(request, "faculty:update"), key, data)
+        return Response(status_code=204)
+
+    @app.post("/api/workspace/faculty/{key}/movement", status_code=204)
+    def faculty_movement(key: DepartmentId, data: FacultyMovement, request: Request):
+        permission = "faculty:archive" if data.status == "archived" else "faculty:assign_departments"
+        faculty.movement(*faculty_write(request, permission), key, data)
+        return Response(status_code=204)
+
+    @app.put("/api/workspace/faculty/{key}/availability", status_code=204)
+    def faculty_admin_availability(key: DepartmentId, data: AvailabilityUpdate, request: Request):
+        faculty.availability(*faculty_write(request, "faculty:availability_manage"), key, data)
+        return Response(status_code=204)
+
+    @app.put("/api/workspace/faculty/{key}/account", status_code=204)
+    def faculty_link(key: DepartmentId, data: FacultyVersion, request: Request, unlink: bool = False):
+        faculty.account(*faculty_write(request, "faculty:accounts_manage"), key, data.version, unlink)
+        return Response(status_code=204)
+
+    @app.post("/api/workspace/faculty/{key}/invite", status_code=201)
+    def faculty_invite(key: DepartmentId, request: Request):
+        actor, institution = faculty_write(request, "members:invite")
+        require_permission(request, "faculty:accounts_manage")
+        require_permission(request, "faculty:read")
+        students.rate(actor,institution,"faculty_invite",12)
+        record = faculty.detail(actor,institution,key)["faculty"]
+        if record["status"] != "active" or not record["profile"] or record["account"]:
+            raise AuthorizationError("Only active, unlinked faculty are eligible for invitations.",409)
+        return send_direct_invitation(actor,institution,email=record["profile"]["email"],role="faculty")
+
+    @app.get("/api/workspace/faculty-portal")
+    def faculty_portal(request: Request, page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.detail(*require_permission(request,"faculty:read_self"),page=page)
+
+    @app.put("/api/workspace/faculty-portal/availability", status_code=204)
+    def faculty_own_availability(data: AvailabilityUpdate, request: Request):
+        faculty.availability(*faculty_write(request,"faculty:read_self"),None,data)
+        return Response(status_code=204)
+
+    @app.get("/api/workspace/faculty-portal/calendar")
+    def faculty_calendar(start: date, end: date, request: Request):
+        actor, institution = require_permission(request,"faculty:read_self")
+        with store.connect() as db:
+            faculty.owned(db,actor,institution)
+        return academics.calendar(institution,start,end)
+
+    @app.get("/api/workspace/faculty-portal/groups/{key}")
+    def faculty_group(key: DepartmentId, request: Request, page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.group(*require_permission(request,"faculty:read_self"),key,page)
 
     @app.get("/api/workspace/students/overview")
     def student_overview(request: Request):
