@@ -26,7 +26,7 @@ function AuthShell() {
       '/forgot-password': 'Forgot password',
       '/reset-password': 'Reset password',
     }
-    document.title = `${titles[pathname] ?? 'Sign in'} · Campus360`
+    document.title = `${titles[pathname] ?? (pathname.startsWith('/workspace/academic') ? 'Academic Management' : 'Sign in')} · Campus360`
     const heading = document.querySelector('main h1')
     if (heading instanceof HTMLElement && pathname !== '/login') {
       heading.tabIndex = -1
@@ -98,6 +98,9 @@ export default function Router() {
           <Route path="/workspace/members/:memberId" element={<SessionPage view="member-detail" />} />
           <Route path="/workspace/departments" element={<SessionPage view="departments" />} />
           <Route path="/workspace/departments/:departmentId" element={<SessionPage view="department-detail" />} />
+          <Route path="/workspace/academic" element={<SessionPage view="academic" />} />
+          <Route path="/workspace/academic/:section" element={<SessionPage view="academic" />} />
+          <Route path="/workspace/academic/record/:kind/:academicId" element={<SessionPage view="academic" />} />
           <Route path="/workspace/settings" element={<SessionPage view="settings" />} />
           <Route path="/workspace/invitations" element={<SessionPage view="invitations" />} />
           <Route path="/workspace/roles" element={<SessionPage view="roles" />} />

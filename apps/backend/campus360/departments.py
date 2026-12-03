@@ -258,6 +258,11 @@ class Departments:
                 SELECT 1 FROM department_assignments WHERE department_id = ? AND institution_id = ? AND ended_at IS NULL
             """, (department, institution)).fetchone()):
                 raise AuthorizationError("Deactivate the department and end all assignments before archiving.", 409)
+            if status == "archived" and any(db.execute(
+                f"SELECT 1 FROM academic_{table} WHERE departmentId=? AND institution_id=? AND status!='archived' LIMIT 1",
+                (department, institution),
+            ).fetchone() for table in ("programs", "subjects")):
+                raise AuthorizationError("Archive this department’s programs and subjects first.", 409)
             db.execute("UPDATE departments SET status = ? WHERE institution_id = ? AND id = ?",
                        (status, institution, department))
             self.touch(db, institution, department, int(time()))

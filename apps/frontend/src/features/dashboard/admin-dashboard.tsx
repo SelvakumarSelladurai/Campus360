@@ -21,6 +21,8 @@ import './dashboard.css'
 
 const DepartmentDirectory = lazy(() => import('../departments/department-directory').then(({ DepartmentDirectory }) => ({ default: DepartmentDirectory })))
 const DepartmentDetails = lazy(() => import('../departments/department-details').then(({ DepartmentDetails }) => ({ default: DepartmentDetails })))
+const AcademicPage = lazy(() => import('../academic/academic-page'))
+const academicLoading = <div className="dashboard-panel dashboard-skeleton" role="status"><span className="sr-only">Loading academic management…</span></div>
 const departmentLoading = <div className="dashboard-panel dashboard-skeleton" role="status"><span className="sr-only">Loading departments…</span></div>
 
 type DashboardState =
@@ -103,12 +105,13 @@ function DashboardLayout({ view, permissions, institution, user, canSwitch, sign
   if (state.status === 'sign-in') return <Navigate to="/login" replace />
   const overview = state.status === 'ready' ? state.overview : null
   const isOverview = view === 'overview'
-  const title = { overview: 'Overview', settings: 'Campus Settings', departments: 'Departments', 'department-detail': 'Department details', members: 'Members', 'member-detail': 'Member details', invitations: 'Invitations', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
+  const title = { overview: 'Overview', academic: 'Academic Management', settings: 'Campus Settings', departments: 'Departments', 'department-detail': 'Department details', members: 'Members', 'member-detail': 'Member details', invitations: 'Invitations', roles: 'Roles & Permissions', audit: 'Audit logs', requests: 'Access requests' }[view]
   const links = [
     can(permissions, workspacePermissions.overview) && { to: '/workspace', icon: LuLayoutDashboard, label: 'Overview', current: isOverview },
     can(permissions, workspacePermissions.members) && { to: '/workspace/members', icon: LuUsersRound, label: 'Members', current: view === 'members' || view === 'member-detail' },
     can(permissions, workspacePermissions.invitations) && { to: '/workspace/invitations', icon: LuArrowRight, label: 'Invitations', current: view === 'invitations' },
     canOpenWorkspace(permissions, 'departments') && { to: '/workspace/departments', icon: LuBuilding2, label: 'Departments', current: view === 'departments' || view === 'department-detail' },
+    canOpenWorkspace(permissions, 'academic') && { to: '/workspace/academic', icon: LuClipboardList, label: 'Academic Management', current: view === 'academic' },
     can(permissions, workspacePermissions.settings) && { to: '/workspace/settings', icon: LuBuilding2, label: 'Campus Settings', current: view === 'settings' },
     canReview && { to: '/workspace/access-requests', icon: LuClipboardList, label: 'Access requests', current: view === 'requests' },
     can(permissions, workspacePermissions.roles) && { to: '/workspace/roles', icon: LuCheck, label: 'Roles & Permissions', current: view === 'roles' },
@@ -207,6 +210,7 @@ function DashboardLayout({ view, permissions, institution, user, canSwitch, sign
             : view === 'invitations' ? <InvitationsPage />
             : view === 'departments' ? <Suspense fallback={departmentLoading}><DepartmentDirectory institutionId={institution.id} permissions={permissions} /></Suspense>
             : view === 'department-detail' && departmentId ? <Suspense fallback={departmentLoading}><DepartmentDetails key={departmentId} id={departmentId} institutionId={institution.id} permissions={permissions} /></Suspense>
+            : view === 'academic' ? <Suspense fallback={academicLoading}><AcademicPage institutionId={institution.id} permissions={permissions} /></Suspense>
             : view === 'settings' ? <CampusSettingsPage institutionId={institution.id} editable={can(permissions, 'settings:update')} canReadAudit={can(permissions, 'audit_logs:read')} onSaved={onSettingsChanged} />
             : view === 'roles' ? <RolesPage canEdit={can(permissions, 'permissions:manage')} />
             : view === 'audit' ? <AuditPage />

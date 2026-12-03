@@ -271,3 +271,46 @@ assigned to multiple departments, so counts describe assignments rather
 than unique people across the institution. Separate campuses, student
 enrollments, department programs, and primary-assignment designations are
 outside the current data model. Department exports are not exposed.
+
+## Academic Structure
+
+The Academic Management workspace is available at `/workspace/academic`.
+It uses institution-scoped degree, program, subject, regulation, curriculum,
+batch, section, and event tables. The additive startup migration creates the
+tables and indexes and adds academic permissions to the permission registry.
+Campus Settings remains the source for academic years, scheduled terms,
+holidays, and working days. Academic year starts identify years in regulations
+and batches. Referenced year dates cannot be removed or changed through either
+settings surface.
+
+The workspace API is under `/api/workspace/academic`:
+
+| Method and path | Function |
+| --- | --- |
+| GET `/overview` | Scoped counts, distributions, current year, and upcoming events |
+| GET, PUT `/periods` | Read or update the shared, versioned academic settings |
+| GET `/calendar?start=YYYY-MM-DD&end=YYYY-MM-DD` | Terms, holidays, and active events in a bounded range |
+| GET `/department-choices?q=` | Institution department search for profile forms |
+| GET, POST `/{kind}` | List or create degrees, programs, subjects, regulations, curricula, batches, sections, or events |
+| GET, PUT `/{kind}/{id}` | Read or update one record |
+
+Use `q`, `status`, `page`, `sort`, and `direction` on directory requests.
+Writes use the current record version and return HTTP 409 for stale versions.
+Curricula start as drafts, validate allocations against program semesters and
+credit requirements on publication, and snapshot semester names and subject
+names, codes, and credits. Revisions create new records. Admission batches
+retain their original curriculum association. Archival preserves records and
+requires dependent records to be archived first.
+
+Institution-wide access requires `academic:read`. Writes require the matching
+`academic:{kind}_manage` permission. Publishing and archiving curricula require
+`academic:curricula_publish`. Academic period writes require
+`academic:periods_manage`. Active department heads receive derived read access
+to the programs, subjects, curricula, batches, and sections in their current
+department assignments. These assignments confer read access only.
+
+Campuses use the existing institution boundary. Scheduled terms are institution
+calendar periods. Program semester definitions and their curriculum allocations
+are separate. Examination events are calendar markers. Student enrollment,
+faculty allocation, subject prerequisites, and examination scheduling are
+outside this version of the module.

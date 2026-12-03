@@ -8,6 +8,7 @@ from time import time
 from pwdlib import PasswordHash
 
 from .campus_settings import email_allowed, membership_rules, migrate_settings, workspace_presentation
+from .academic import migrate_academic
 from .departments import has_department_scope, migrate_departments
 from .rbac import AuthorizationError, audit, effective_permissions, migrate
 
@@ -115,6 +116,7 @@ class AuthStore:
             migrate(db)
             migrate_settings(db)
             migrate_departments(db)
+            migrate_academic(db)
 
     def find_user(self, email: str):
         with self.connect() as db:
@@ -168,8 +170,11 @@ class AuthStore:
             if active is None and len(memberships) == 1:
                 active = memberships[0]
             permissions = sorted(effective_permissions(db, user["id"], active["id"])) if active else []
-            if active and "departments:read" not in permissions and has_department_scope(db, user["id"], active["id"]):
-                permissions.append("departments:read_assigned")
+            if active and ("academic:read" not in permissions or "departments:read" not in permissions) and has_department_scope(db, user["id"], active["id"]):
+                if "departments:read" not in permissions:
+                    permissions.append("departments:read_assigned")
+                if "academic:read" not in permissions:
+                    permissions.append("academic:read_assigned")
             presentation = workspace_presentation(db, active["id"]) if active else None
         return {
             "presentation": presentation,

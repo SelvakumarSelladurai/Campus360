@@ -20,11 +20,17 @@ PERMISSIONS = {
     "departments:archive": "Archive departments",
     "departments:assign_hod": "Assign or remove a department head",
     "departments:manage_members": "Manage department assignments",
+    "academic:read": "Read institution academic structure",
+    **{f"academic:{resource}_manage": f"Manage academic {resource}" for resource in (
+        "degrees", "programs", "subjects", "regulations", "curricula", "batches", "sections", "events", "periods",
+    )},
+    "academic:curricula_publish": "Publish and archive curriculum revisions",
     "audit_logs:read": "View institution audit logs",
 }
 DELEGATABLE = frozenset(PERMISSIONS) - {
     "roles:manage", "permissions:manage", "members:update", "members:invite", "settings:update",
     "departments:assign_hod", "departments:manage_members", "departments:archive",
+    "academic:curricula_publish", "academic:periods_manage",
 }
 SYSTEM_ROLES = {
     "super_admin": "Super Admin",

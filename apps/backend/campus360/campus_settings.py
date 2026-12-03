@@ -37,6 +37,18 @@ def read_settings(db, institution):
     return data, row["version"], bool(row["has_logo"])
 
 
+def protect_referenced_years(db, institution, previous, updated):
+    old = {year.start.isoformat(): year for year in previous.years}
+    new = {year.start.isoformat(): year for year in updated.years}
+    changed = [start for start, year in old.items() if start not in new or year.end != new[start].end]
+    for start in changed:
+        for table in ("academic_regulations", "academic_batches"):
+            if db.execute(f"""
+                SELECT 1 FROM {table} WHERE institution_id=? AND json_extract(body, '$.yearStart')=? LIMIT 1
+            """, (institution, start)).fetchone():
+                raise AuthorizationError("An academic regulation or batch references this year. Its dates must be retained.", 409)
+
+
 def membership_rules(db, institution):
     row = db.execute("""
         SELECT json_extract(body, '$.general.status') AS status,
@@ -113,6 +125,8 @@ class CampusSettings:
             previous, current_version, _ = read_settings(db, institution)
             if version != current_version:
                 raise AuthorizationError("Settings changed. Reload before saving.", 409)
+            if previous.academic != data.academic:
+                protect_referenced_years(db, institution, previous.academic, data.academic)
             if previous == data:
                 return self.payload(db, institution)
             if previous.general.name != data.general.name and db.execute("""

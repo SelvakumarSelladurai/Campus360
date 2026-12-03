@@ -2,6 +2,7 @@ import logging
 import os
 import smtplib
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 from secrets import token_urlsafe
 from typing import Annotated, Literal
@@ -13,6 +14,8 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from starlette.concurrency import run_in_threadpool
 
+from .academic import AcademicStore
+from .academic_models import AcademicMutation, PeriodsUpdate
 from .campus_settings import CampusSettings, LOGO_LIMIT, sanitize_logo
 from .settings_models import BasicRole, SettingsUpdate, WorkspacePresentation
 from .auth_mail import auth_mail_sender
@@ -22,6 +25,7 @@ from .member_management import MemberManagement
 from .rbac import AuthorizationError, RoleStore, audit
 from .store import AuthStore, passwords
 
+AcademicKind = Literal["degrees", "programs", "subjects", "regulations", "curricula", "batches", "sections", "events"]
 DepartmentId = Annotated[int, ApiPath(gt=0, le=9_007_199_254_740_991)]
 
 COOKIE = "campus360_session"
@@ -192,6 +196,7 @@ def create_app(
     management = MemberManagement(store)
     campus = CampusSettings(store)
     departments = Departments(store)
+    academics = AcademicStore(store)
     frontend_origin = origin or "http://localhost:5173"
     deliver_mail = auth_mail_sender(database=database, local=not secure_cookie) if origin or not secure_cookie else None
 
@@ -212,7 +217,7 @@ def create_app(
 
     @app.exception_handler(RequestValidationError)
     async def invalid_body(request: Request, error: RequestValidationError):
-        if request.url.path.startswith(("/api/workspace/settings", "/api/workspace/departments")):
+        if request.url.path.startswith(("/api/workspace/settings", "/api/workspace/departments", "/api/workspace/academic")):
             issues = error.errors()
             if issues:
                 issue = issues[0]
@@ -358,6 +363,54 @@ def create_app(
         q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000),
     ):
         return management.request_history(*require_permission(request, "access_requests:read"), status, q.strip(), page)
+
+    @app.get("/api/workspace/academic/overview")
+    def academic_overview(request: Request):
+        return academics.overview(*require_permission(request, "academic:read", "academic:read_assigned"))
+
+    @app.get("/api/workspace/academic/periods")
+    def academic_periods(request: Request):
+        return academics.periods(*require_permission(request, "academic:read"))
+
+    @app.put("/api/workspace/academic/periods")
+    def update_academic_periods(update: PeriodsUpdate, request: Request):
+        require_origin(request)
+        return academics.periods(*require_permission(request, "academic:periods_manage"), update)
+
+    @app.get("/api/workspace/academic/department-choices")
+    def academic_departments(request: Request, q: str = Query(default="", max_length=120)):
+        _, institution = require_permission(request, "academic:read")
+        return academics.department_choices(institution, q.strip())
+
+    @app.get("/api/workspace/academic/calendar")
+    def academic_calendar(start: date, end: date, request: Request):
+        _, institution = require_permission(request, "academic:read")
+        return academics.calendar(institution, start, end)
+
+    @app.get("/api/workspace/academic/{kind}")
+    def list_academic(
+        kind: AcademicKind, request: Request, q: str = Query(default="", max_length=120),
+        status: Literal["", "active", "inactive", "draft", "published", "archived"] = "",
+        page: int = Query(default=1, ge=1, le=10000),
+        sort: Literal["name", "code", "updated"] = "name", direction: Literal["asc", "desc"] = "asc",
+    ):
+        return academics.list(*require_permission(request, "academic:read", "academic:read_assigned"),
+                              kind, q.strip(), status, page, sort, direction)
+
+    @app.get("/api/workspace/academic/{kind}/{record_id}")
+    def academic_detail(kind: AcademicKind, record_id: DepartmentId, request: Request):
+        return academics.get(*require_permission(request, "academic:read", "academic:read_assigned"), kind, record_id)
+
+    @app.post("/api/workspace/academic/{kind}", status_code=201)
+    def create_academic(kind: AcademicKind, details: AcademicMutation, request: Request):
+        require_origin(request)
+        return academics.save(*require_permission(request, f"academic:{kind}_manage"), kind, details.version, details.record)
+
+    @app.put("/api/workspace/academic/{kind}/{record_id}")
+    def update_academic(kind: AcademicKind, record_id: DepartmentId, details: AcademicMutation, request: Request):
+        require_origin(request)
+        return academics.save(*require_permission(request, f"academic:{kind}_manage"),
+                              kind, details.version, details.record, record_id)
 
     @app.get("/api/workspace/departments")
     def list_departments(

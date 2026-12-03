@@ -313,3 +313,19 @@
 .settings-save-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .55rem; margin-top: 1.35rem; }
 
 .department-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .8rem; }
+
+.academic-month {
+  min-width: 36rem;
+  table-layout: fixed;
+}
+
+.academic-month td {
+  height: 4.5rem;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.academic-month ul {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
