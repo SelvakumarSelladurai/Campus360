@@ -135,11 +135,12 @@ export const accessRequests = {
     return { access: 'allowed', queue: queue.data } as const
   },
 
-  async review(id: number, role: string | null) {
+  async review(id: number, role: string | null, reason?: string) {
     const base = `api/auth/access-requests/${id}`
     const response = role
       ? await post(`${base}/approve`, { role })
-      : await request(`${base}/decline`, { method: 'POST' })
+      : await post(`${base}/decline`, { reason })
+    if (response.status === 429) throw new AuthError('rate-limited')
     if (response.status === 409) return 'conflict'
     if (response.status === 503) return 'delivery-failed'
     if (response.status !== 204) throw new AuthError('unavailable')

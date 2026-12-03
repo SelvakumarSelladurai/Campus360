@@ -1,15 +1,14 @@
 import { useLayoutEffect } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useMatch } from 'react-router'
 import {
-  AccessQueuePage, AuthBrandPanel, AuthInfoPage, CompletePasswordResetPage, LoginPage, PasswordResetPage,
+  AuthBrandPanel, AuthInfoPage, CompletePasswordResetPage, LoginPage, PasswordResetPage,
   RequestAccessPage, SessionPage, SignupPage,
 } from '../features/auth'
 import AuthLayout from '../layouts/auth-layout'
 
 function AuthShell() {
   const { pathname } = useLocation()
-  const workspace = useMatch('/workspace')
-  const members = useMatch('/workspace/members')
+  const workspace = useMatch('/workspace/*')
 
   useLayoutEffect(() => {
     const titles: Record<string, string> = {
@@ -19,10 +18,15 @@ function AuthShell() {
       '/select-institution': 'Choose an institution',
       '/workspace': 'Institution workspace',
       '/workspace/members': 'Members',
+      '/workspace/departments': 'Departments',
+      '/workspace/settings': 'Campus Settings',
+      '/workspace/invitations': 'Invitations',
+      '/workspace/roles': 'Roles & Permissions',
+      '/workspace/audit-logs': 'Audit logs',
       '/forgot-password': 'Forgot password',
       '/reset-password': 'Reset password',
     }
-    document.title = `${titles[pathname] ?? 'Sign in'} · Campus360`
+    document.title = `${titles[pathname] ?? (pathname.startsWith('/workspace/academic/students') ? 'Students' : pathname === '/workspace/student-portal' ? 'Student portal' : pathname.startsWith('/workspace/academic') ? 'Academic Management' : 'Sign in')} · Campus360`
     const heading = document.querySelector('main h1')
     if (heading instanceof HTMLElement && pathname !== '/login') {
       heading.tabIndex = -1
@@ -30,7 +34,7 @@ function AuthShell() {
     }
   }, [pathname])
 
-  return workspace || members ? <Outlet /> : <AuthLayout brandPanel={<AuthBrandPanel />}><Outlet /></AuthLayout>
+  return workspace ? <Outlet /> : <AuthLayout brandPanel={<AuthBrandPanel />}><Outlet /></AuthLayout>
 }
 
 function getResource(value: string | undefined, label: string) {
@@ -91,7 +95,21 @@ export default function Router() {
           <Route path="/select-institution" element={<SessionPage institutionSelection />} />
           <Route path="/workspace" element={<SessionPage />} />
           <Route path="/workspace/members" element={<SessionPage view="members" />} />
-          <Route path="/workspace/access-requests" element={<AccessQueuePage />} />
+          <Route path="/workspace/members/:memberId" element={<SessionPage view="member-detail" />} />
+          <Route path="/workspace/departments" element={<SessionPage view="departments" />} />
+          <Route path="/workspace/departments/:departmentId" element={<SessionPage view="department-detail" />} />
+          <Route path="/workspace/academic/students" element={<SessionPage view="students" />} />
+          <Route path="/workspace/academic/students/admit" element={<SessionPage view="student-admit" />} />
+          <Route path="/workspace/academic/students/:studentId" element={<SessionPage view="student-detail" />} />
+          <Route path="/workspace/student-portal" element={<SessionPage view="student-portal" />} />
+          <Route path="/workspace/academic" element={<SessionPage view="academic" />} />
+          <Route path="/workspace/academic/:section" element={<SessionPage view="academic" />} />
+          <Route path="/workspace/academic/record/:kind/:academicId" element={<SessionPage view="academic" />} />
+          <Route path="/workspace/settings" element={<SessionPage view="settings" />} />
+          <Route path="/workspace/invitations" element={<SessionPage view="invitations" />} />
+          <Route path="/workspace/roles" element={<SessionPage view="roles" />} />
+          <Route path="/workspace/audit-logs" element={<SessionPage view="audit" />} />
+          <Route path="/workspace/access-requests" element={<SessionPage view="requests" />} />
         </Route>
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
