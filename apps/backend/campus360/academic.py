@@ -224,6 +224,18 @@ class AcademicStore:
         if kind == "curricula" and record["status"] == "published" and any(row["status"] != "active" for row in parents.values()):
             raise AuthorizationError("Activate the program and regulation before publishing.", 409)
 
+        if previous and kind == "sections":
+            occupied = db.execute(
+                "SELECT COUNT(*) FROM student_enrollments WHERE section_id=? AND ends_on IS NULL", (record_id,)
+            ).fetchone()[0]
+            if occupied > record["capacity"]:
+                raise AuthorizationError("Section capacity cannot be lower than active enrollment.", 409)
+        enrollment_columns = {"programs": "program_id", "curricula": "curriculum_id", "batches": "batch_id", "sections": "section_id"}
+        enrollment_column = enrollment_columns.get(kind)
+        if previous and enrollment_column and record["status"] in {"inactive", "archived"} and db.execute(
+            f"SELECT 1 FROM student_enrollments WHERE {enrollment_column}=? AND ends_on IS NULL LIMIT 1", (record_id,)
+        ).fetchone():
+            raise AuthorizationError("Resolve active student enrollments before retiring this academic record.", 409)
         if previous and record["status"] == "archived":
             for child, relations in RELATIONS.items():
                 for field, target in relations.items():

@@ -40,6 +40,14 @@ def read_settings(db, institution):
 def protect_referenced_years(db, institution, previous, updated):
     old = {year.start.isoformat(): year for year in previous.years}
     new = {year.start.isoformat(): year for year in updated.years}
+    for start, year in old.items():
+        replacement = new.get(start)
+        new_terms = {term.start: term.end for term in replacement.terms} if replacement else {}
+        for term in year.terms:
+            if new_terms.get(term.start) != term.end and db.execute("""
+                SELECT 1 FROM student_enrollments WHERE institution_id=? AND academic_year=? AND term_start=? LIMIT 1
+            """, (institution, start, term.start.isoformat())).fetchone():
+                raise AuthorizationError("A student enrollment references this term. Its dates must be retained.", 409)
     changed = [start for start, year in old.items() if start not in new or year.end != new[start].end]
     for start in changed:
         for table in ("academic_regulations", "academic_batches"):

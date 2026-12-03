@@ -30,3 +30,12 @@ test('academic workspace allows institution readers and scoped department heads'
   assert.equal(canOpenWorkspace(['academic:programs_manage'], 'academic'), false)
   assert.equal(can(['academic:read_assigned'], 'academic:curricula_publish'), false)
 })
+
+test('student self access and department directory access are independent', async () => {
+  const { canOpenWorkspace } = await import('../src/features/auth/permissions.ts')
+  assert.equal(canOpenWorkspace(['students:read_self'], 'student-portal'), true)
+  assert.equal(canOpenWorkspace(['students:read_self'], 'student-detail'), false)
+  assert.equal(canOpenWorkspace(['students:read_assigned'], 'students'), true)
+  assert.equal(canOpenWorkspace(['students:read_assigned'], 'student-admit'), false)
+  assert.equal(canOpenWorkspace(['academic:read'], 'students'), false)
+})

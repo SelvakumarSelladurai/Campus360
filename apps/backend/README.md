@@ -314,3 +314,60 @@ calendar periods. Program semester definitions and their curriculum allocations
 are separate. Examination events are calendar markers. Student enrollment,
 faculty allocation, subject prerequisites, and examination scheduling are
 outside this version of the module.
+
+## Student Management
+
+The administrative workspace is at `/workspace/academic/students`. Linked
+students use `/workspace/student-portal`. The additive startup migration adds
+student identities, enrollment history, lifecycle events, CSV import receipts,
+and rate-limit counters. Run the updated backend to apply it.
+
+Profiles are separate from users and memberships. The institution ID and
+generated student number identify a permanent profile. Number prefixes use the
+institution code and fall back to STU. The per-institution sequence and assigned
+number survive profile changes. Registration and optional
+admission numbers are institution-unique, while roll numbers are unique among
+open enrollments in a section. A section determines its batch, program,
+department and published curriculum. Enrollments preserve display snapshots
+and previous assignments. Referenced term dates remain available in Campus
+Settings. Only open enrollments consume capacity. Administrative progression
+is manual and requires an explicit effective date.
+
+The API base is `/api/workspace/students`:
+
+| Method and path | Function |
+| --- | --- |
+| GET, POST `/` (base without trailing slash) | Search, filter and paginate, or admit |
+| GET `/overview` | Scoped analytics and recent admissions |
+| GET `/choices/{kind}` | Search departments, programs, batches, sections, and terms |
+| GET, PUT `/{id}` | View history and profile, or edit authorized profile fields |
+| POST `/{id}/transition` | Transfer, promote, or change enrollment status |
+| PUT `/{id}/account?unlink=false` | Link or unlink the matching institutional student membership |
+| POST `/{id}/invite` | Send a student invitation through the existing mail service |
+| POST `/bulk-archive` | Archive eligible selected records in one transaction |
+| GET `/import-template`, POST `/import?preview=true` | Download the strict template and validate or commit |
+| GET `/export` | Download a restricted and audited CSV |
+
+`GET /api/workspace/student-portal` returns only the signed-in user's linked
+profile, and `GET /api/workspace/student-portal/calendar` returns the
+institution academic calendar for the requested bounded date range.
+
+Directory search uses `q`, `status`, `departmentId`, `programId`, `batchId`,
+`sectionId`, `semester`, `sort`, `direction`, and `page`. Mutations on existing
+students require the current version. Student membership suspension and
+reactivation use the existing Members module. Invitations create or activate
+memberships through the existing signup flow. An administrator then links the
+matching student email.
+
+An import is atomic and limited to 100 rows. Use academic section IDs from
+the section details or choices API and the exact term start date. Preview
+rolls back all provisional writes. Commit revalidates all rows and protects
+against replay of the same CSV. The export omits email, phone, address,
+guardians, and authentication information.
+
+Account linking, personal contact access, lifecycle operations, and import and
+export have separate permissions. Current department heads have academic
+read access scoped to their departments. Guardian contact designation confers
+no portal access. Student documents require private file storage and remain
+outside this implementation. Attendance, marks, fees, announcements, and
+automatic academic promotion require their own supported modules.

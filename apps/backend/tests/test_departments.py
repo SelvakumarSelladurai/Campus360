@@ -76,7 +76,7 @@ class DepartmentTests(unittest.TestCase):
             self.logic.head(3, 1, one, self.version(one), first)
         self.logic.head(1, 1, one, self.version(one), first)
         session = self.store.create_session(3, "fixture", None)
-        self.assertEqual(self.store.resolve_session(session)["permissions"], ["departments:read_assigned", "academic:read_assigned"])
+        self.assertEqual(self.store.resolve_session(session)["permissions"], ["departments:read_assigned", "academic:read_assigned", "students:read_assigned"])
         self.assertEqual(self.logic.list(3, 1, "", "", 1, "name", "asc")["total"], 1)
         self.assertEqual(self.logic.detail(3, 1, one)["department"]["id"], one)
         with self.assertRaises(AuthorizationError):

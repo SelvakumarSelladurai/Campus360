@@ -74,6 +74,10 @@ export function SessionPage({ institutionSelection = false, view = 'overview' }:
   if (session && !institutionSelection && canSwitch && !active) {
     return <Navigate to="/select-institution" replace />
   }
+  if (session && active && !institutionSelection && view === 'overview' &&
+    !canOpenWorkspace(session.permissions, 'overview') && canOpenWorkspace(session.permissions, 'student-portal')) {
+    return <Navigate to="/workspace/student-portal" replace />
+  }
   if (session && active && !institutionSelection &&
     (view !== 'overview' || Object.keys(workspacePermissions).some((item) => canOpenWorkspace(session.permissions, item as WorkspaceView)))) {
     return (
