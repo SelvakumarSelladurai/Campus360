@@ -371,3 +371,139 @@ read access scoped to their departments. Guardian contact designation confers
 no portal access. Student documents require private file storage and remain
 outside this implementation. Attendance, marks, fees, announcements, and
 automatic academic promotion require their own supported modules.
+
+## Faculty Management
+
+The faculty workspace is at `/workspace/academic/faculty` and the linked
+account workspace is at `/workspace/faculty-portal`. Start the updated
+backend to apply the additive SQLite migration for faculty profiles,
+employment options, employee-number sequences, department history, teaching
+offerings and assignments, and CSV import receipts.
+
+Employee numbers use a per-institution sequence and the institution code
+(or FAC when the code is unset). Employment profiles are separate from
+memberships. Each faculty profile has one current employment department and
+retains its prior assignments. Manage HOD appointments in Departments.
+Unlinking, transferring, or retiring a linked HOD requires resolving the
+existing appointment first.
+
+A teaching offering is unique for its institution, section, subject,
+semester, and term. Its section determines the batch, program, department,
+and published curriculum. Teachers must belong to the offering's
+department. Workload is the sum of open assignment minutes per week within
+each term. Exceeding the configured limit produces a warning and leaves the
+assignment available for review. Enter weekly availability and unavailability windows or
+specific-date exceptions in institution-local time.
+
+The API base is `/api/workspace/faculty`:
+
+| Method and path | Function |
+| --- | --- |
+| GET, POST (base) | Directory and onboarding |
+| GET `/overview`, `/choices/{kind}` | Dashboard and lookup options |
+| GET, PUT `/options` | Versioned designation and employment-type lists |
+| GET, PUT `/{id}` | Faculty details and profile edits |
+| POST `/{id}/movement`, `/bulk-archive` | Transfer, change status, or archive |
+| PUT `/{id}/account`, POST `/{id}/invite` | Link accounts and send existing activation invitations |
+| PUT `/{id}/availability` | Update a faculty member's unavailable windows |
+| GET, POST `/offerings` | Search and create offerings |
+| POST `/offerings/{id}/assignments`, `/offerings/{id}/archive` | Assign faculty or archive an offering |
+| POST `/assignments/{id}/end` | Close an assignment and remove roster access |
+| GET `/import-template`, POST `/import?preview=true`, GET `/export` | Template, atomic CSV import, and restricted export |
+
+The portal API at `/api/workspace/faculty-portal` serves the caller's linked
+profile, term calendar, availability updates, and `/groups/{assignmentId}`.
+A group returns names and roll numbers only when the caller owns the open
+assignment and the term is in progress. Directory access does not confer
+roster access. Contact and qualification details require the personal-read
+permission or ownership. Existing membership suspension also revokes portal
+access. Audit events omit contact details and employment form values.
+
+### Manual website test
+
+1. Start the backend on port 9000 and the frontend on port 5173 using the
+   local commands above. Sign in with an existing campus administrator.
+2. Ensure the institution has an active department and a configured term.
+   For teaching, also configure an active section with a published curriculum
+   that includes a subject in the selected semester.
+3. Open **Faculty** under **Academic Management**. Select **Onboard faculty**,
+   complete the three steps, and verify the generated employee number on the profile.
+4. Open **Teaching offerings**, create an offering for that term and section,
+   and assign the new faculty member. Return to the profile to verify the
+   assignment and the weekly workload. To verify an overload warning, use
+   an assignment above the saved weekly limit.
+5. In the faculty profile, record an unavailable window and verify it after
+   reload. Link an existing faculty membership with a matching email, or send
+   an invitation if mail delivery is configured and link it after activation.
+   Sign in as that faculty member to verify the portal. A current-term
+   assignment gives access to its corresponding student group.
+6. Use **Import CSV** to download the template and preview test rows with
+   department IDs from the Departments directory. Import is capped at 100
+   rows and rolls back the whole file if any row fails. End open teaching
+   assignments before transferring or deactivating a profile. Inactive
+   faculty can be archived individually or in bulk.
+
+## Classroom and Resource Management
+
+Open `/workspace/academic/resources` from Academic Management. The additive
+SQLite startup migration creates buildings, floors, rooms, room department
+eligibility, maintenance history, room-type settings, and CSV import receipts.
+The existing institution is the campus boundary. Building codes are unique
+per institution, floor codes and levels are unique per building, and room
+numbers are unique per building across floors. Archived room numbers remain
+reserved.
+
+Rooms can be dedicated to a department, shared across the institution, or
+shared with specified departments. Optional activity restrictions and equipment
+quantities factor into the suitability check alongside seating and availability.
+A HOD can read rooms available to departments they lead. Institution-wide
+reads, facilities, room editing, eligibility, equipment, availability,
+maintenance, room types, imports, exports, and archival have separate
+permissions. Changes use version checks and transactions. Availability
+revisions and cancelled maintenance periods remain auditable.
+
+| Method and path under `/api/workspace/resources` | Function |
+| --- | --- |
+| GET `/overview`, `/facilities/{kind}` | Scoped statistics, buildings, floors, and eligible department choices |
+| POST `/buildings`, PUT `/buildings/{id}` | Create or edit a building |
+| POST `/buildings/{id}/floors`, PUT `/floors/{id}` | Create or edit a floor |
+| GET, PUT `/types` | Read or update the institution room-type list |
+| GET, POST `/rooms` | Filter and paginate rooms, or create a room |
+| GET, PUT `/rooms/{id}` | Read or edit a room |
+| PUT `/rooms/{id}/{eligibility,equipment,availability}` | Replace room eligibility, equipment, or availability rules |
+| POST `/rooms/{id}/maintenance`, `/rooms/{id}/maintenance/{period}/cancel` | Record or cancel a closure |
+| POST `/rooms/{id}/check` | Check a same-day time range and requested resources |
+| POST `/rooms/{id}/archive`, `/bulk-archive` | Archive inactive rooms after resolving pending closures |
+| GET `/import-template`, POST `/import?preview=true`, GET `/export` | Atomic CSV import with preview and restricted export |
+
+Times are institution-local. Date exceptions override the overlapping part
+of recurring rules. On a weekday with an explicit available window, times
+outside its available windows are closed by default. A weekday with no
+available window defaults to open outside explicit unavailability.
+Maintenance and closures always take precedence. The suitability check
+evaluates the saved rules for a proposed use. It does not create reservations
+or check an external timetable.
+
+### Manual website test
+
+1. Start the updated backend and its frontend proxy with the local commands
+   above. Sign in as an existing campus administrator.
+2. Open **Academic Management → Classrooms and Resources → Buildings and
+   Floors**. Create a building, then a floor within it. Note the floor ID
+   displayed in the list for CSV imports.
+3. Open **Classrooms and Laboratories**. Create a room and try adding the same
+   number to another floor in the building to verify the duplicate error.
+4. Open the room. Set a dedicated department or shared eligibility, enter
+   seating and accessibility information, and add equipment such as a projector.
+5. Add a recurring window and an overlapping date-specific exception. Use
+   **Check suitability** to verify that the exception changes the result.
+   Schedule a temporary closure and verify that it overrides availability.
+   Cancel it and confirm that the cancelled period stays in the history.
+6. Download the CSV template and preview a file with valid floor IDs and
+   configured room types. Include a duplicate room number to confirm the
+   row-level error and full rollback. Then import a corrected file.
+7. Set a room to inactive, resolve current or future closures, and archive
+   it. Verify that it remains accessible in the archived directory filter.
+8. Sign in as a HOD and verify that the directory shows eligible shared rooms
+   and rooms dedicated to their department. Try the direct URL for a room
+   dedicated to another department and verify that access is denied.

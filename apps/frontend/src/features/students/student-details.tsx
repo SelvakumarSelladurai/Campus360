@@ -177,13 +177,13 @@ function StudentMutation({ mode, student, onClose, onSaved }: {
   </StudentDialog>
 }
 
-function PortalCalendar({ institutionId }: { institutionId: number }) {
+export function PortalCalendar({ institutionId, resource = 'student-portal' }: { institutionId: number; resource?: 'student-portal' | 'faculty-portal' }) {
   const [range, setRange] = useState(() => {
     const end = new Date()
     end.setDate(end.getDate() + 30)
     return { start: localDate(), end: localDate(end) }
   })
-  const { data, error, reload } = useWorkspaceData(`student-portal/calendar?${new URLSearchParams(range)}`, portalCalendar)
+  const { data, error, reload } = useWorkspaceData(`${resource}/calendar?${new URLSearchParams(range)}`, portalCalendar)
   return <section className="dashboard-panel dashboard-message grid gap-3" aria-label="Academic calendar">
     <h2 className="font-semibold">Academic calendar</h2>
     <form className="dashboard-member-filters" onSubmit={(event) => {

@@ -21,8 +21,18 @@ from .settings_models import BasicRole, SettingsUpdate, WorkspacePresentation
 from .auth_mail import auth_mail_sender
 from .department_models import DepartmentHead, DepartmentMember, DepartmentProfile, DepartmentStatus, DepartmentUpdate
 from .departments import Departments
+from .faculty import HEADERS as FACULTY_CSV_HEADERS, Faculty
+from .faculty_models import (
+    AvailabilityUpdate, EmploymentOptions, FacultyBulk, FacultyMovement, FacultyOnboarding, FacultyStatus,
+    FacultyUpdate, FacultyVersion, TeachingAllocation, TeachingOffering,
+)
 from .member_management import MemberManagement
 from .rbac import AuthorizationError, RoleStore, audit
+from .resource_models import (
+    Availability, Building, BuildingUpdate, Eligibility, Equipment, Floor, FloorUpdate, Maintenance,
+    ResourceBulk, Room, RoomStatus, RoomUpdate, Suitability, TypeOptions, Version as ResourceVersion,
+)
+from .resources import HEADERS as RESOURCE_CSV_HEADERS, Resources
 from .store import AuthStore, passwords
 from .student_models import StudentAdmission, StudentBulkArchive, StudentChange, StudentCsv, StudentEdit, StudentLink, StudentStatus
 from .students import CSV_FIELDS, Students
@@ -200,6 +210,8 @@ def create_app(
     departments = Departments(store)
     academics = AcademicStore(store)
     students = Students(store)
+    faculty = Faculty(store)
+    resources = Resources(store)
     frontend_origin = origin or "http://localhost:5173"
     deliver_mail = auth_mail_sender(database=database, local=not secure_cookie) if origin or not secure_cookie else None
 
@@ -220,7 +232,7 @@ def create_app(
 
     @app.exception_handler(RequestValidationError)
     async def invalid_body(request: Request, error: RequestValidationError):
-        if request.url.path.startswith(("/api/workspace/settings", "/api/workspace/departments", "/api/workspace/academic", "/api/workspace/students", "/api/workspace/student-portal")):
+        if request.url.path.startswith(("/api/workspace/settings", "/api/workspace/departments", "/api/workspace/academic", "/api/workspace/students", "/api/workspace/student-portal", "/api/workspace/faculty", "/api/workspace/resources")):
             issues = error.errors()
             if issues:
                 issue = issues[0]
@@ -366,6 +378,274 @@ def create_app(
         q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000),
     ):
         return management.request_history(*require_permission(request, "access_requests:read"), status, q.strip(), page)
+
+    def resource_read(request):
+        return require_permission(request, "resources:read", "resources:read_assigned")
+
+    def resource_write(request, permission):
+        require_origin(request)
+        return require_permission(request, f"resources:{permission}")
+
+    @app.get("/api/workspace/resources/overview")
+    def resource_overview(request: Request):
+        return resources.overview(*resource_read(request))
+
+    @app.get("/api/workspace/resources/facilities/{kind}")
+    def resource_facilities(kind: Literal["buildings", "floors", "departments"], request: Request,
+                            q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000),
+                            building: int | None = Query(default=None, gt=0, le=9_007_199_254_740_991)):
+        scope = resource_read(request) if kind == "departments" else require_permission(request, "resources:read")
+        return resources.facilities(*scope,kind,q.strip(),page,building)
+
+    @app.post("/api/workspace/resources/buildings", status_code=201)
+    def resource_create_building(data: Building, request: Request):
+        return resources.save_facility(*resource_write(request,"manage_facilities"),"buildings",data)
+
+    @app.put("/api/workspace/resources/buildings/{key}")
+    def resource_update_building(key: DepartmentId, data: BuildingUpdate, request: Request):
+        return resources.save_facility(*resource_write(request,"manage_facilities"),"buildings",data,key)
+
+    @app.post("/api/workspace/resources/buildings/{key}/floors", status_code=201)
+    def resource_create_floor(key: DepartmentId, data: Floor, request: Request):
+        return resources.save_facility(*resource_write(request,"manage_facilities"),"floors",data,building=key)
+
+    @app.put("/api/workspace/resources/floors/{key}")
+    def resource_update_floor(key: DepartmentId, data: FloorUpdate, request: Request):
+        return resources.save_facility(*resource_write(request,"manage_facilities"),"floors",data,key)
+
+    @app.get("/api/workspace/resources/types")
+    def resource_room_types(request: Request):
+        return resources.options(*require_permission(request,"resources:read"))
+
+    @app.put("/api/workspace/resources/types")
+    def resource_update_types(data: TypeOptions, request: Request):
+        return resources.options(*resource_write(request,"configure"),data)
+
+    @app.get("/api/workspace/resources/rooms")
+    def resource_directory(
+        request: Request, q: str = Query(default="", max_length=120),
+        status: RoomStatus | Literal[""] = "", room_type: str = Query(default="", max_length=160, alias="type"),
+        building: int | None = Query(default=None, gt=0, le=9_007_199_254_740_991),
+        department: int | None = Query(default=None, gt=0, le=9_007_199_254_740_991),
+        capacity: int | None = Query(default=None, ge=1, le=50000),
+        equipment: str = Query(default="", max_length=160), allocation: Literal["","shared","dedicated"] = "",
+        sort: Literal["name","number","capacity","building"] = "name", direction: Literal["asc","desc"] = "asc",
+        page: int = Query(default=1, ge=1, le=10000),
+    ):
+        filters = {"status":status,"type":room_type,"building":building,"department":department,
+                   "capacity":capacity,"equipment":equipment.strip(),"allocation":allocation}
+        return resources.directory(*resource_read(request),q.strip(),filters,sort,direction,page)
+
+    @app.post("/api/workspace/resources/rooms", status_code=201)
+    def resource_create_room(data: Room, request: Request):
+        return resources.save_room(*resource_write(request,"manage_rooms"),data)
+
+    @app.get("/api/workspace/resources/rooms/{key}")
+    def resource_room_details(key: DepartmentId, request: Request, page: int = Query(default=1, ge=1, le=10000)):
+        return resources.detail(*resource_read(request),key,page)
+
+    @app.put("/api/workspace/resources/rooms/{key}")
+    def resource_update_room(key: DepartmentId, data: RoomUpdate, request: Request):
+        return resources.save_room(*resource_write(request,"manage_rooms"),data,key)
+
+    @app.put("/api/workspace/resources/rooms/{key}/eligibility", status_code=204)
+    def resource_eligibility(key: DepartmentId, data: Eligibility, request: Request):
+        resources.change(*resource_write(request,"manage_eligibility"),key,"eligibility",data)
+        return Response(status_code=204)
+
+    @app.put("/api/workspace/resources/rooms/{key}/equipment", status_code=204)
+    def resource_equipment(key: DepartmentId, data: Equipment, request: Request):
+        resources.change(*resource_write(request,"manage_equipment"),key,"equipment",data)
+        return Response(status_code=204)
+
+    @app.put("/api/workspace/resources/rooms/{key}/availability", status_code=204)
+    def resource_availability(key: DepartmentId, data: Availability, request: Request):
+        resources.change(*resource_write(request,"manage_availability"),key,"availability",data)
+        return Response(status_code=204)
+
+    @app.post("/api/workspace/resources/rooms/{key}/maintenance", status_code=201)
+    def resource_add_maintenance(key: DepartmentId, data: Maintenance, request: Request):
+        return resources.maintenance(*resource_write(request,"manage_maintenance"),key,data)
+
+    @app.post("/api/workspace/resources/rooms/{key}/maintenance/{period}/cancel")
+    def resource_cancel_maintenance(key: DepartmentId, period: DepartmentId, data: ResourceVersion, request: Request):
+        return resources.maintenance(*resource_write(request,"manage_maintenance"),key,data,cancel=period)
+
+    @app.post("/api/workspace/resources/rooms/{key}/check")
+    def resource_check(key: DepartmentId, data: Suitability, request: Request):
+        require_origin(request)
+        return resources.suitability(*resource_read(request),key,data)
+
+    @app.post("/api/workspace/resources/rooms/{key}/archive")
+    def resource_archive(key: DepartmentId, data: ResourceVersion, request: Request):
+        target = ResourceBulk(rooms=[{"id":key,"version":data.version}])
+        return resources.archive(*resource_write(request,"archive"),target.rooms)
+
+    @app.post("/api/workspace/resources/bulk-archive")
+    def resource_bulk_archive(data: ResourceBulk, request: Request):
+        return resources.archive(*resource_write(request,"archive"),data.rooms)
+
+    @app.get("/api/workspace/resources/import-template")
+    def resource_import_template(request: Request):
+        require_permission(request,"resources:import")
+        return Response(",".join(RESOURCE_CSV_HEADERS) + "\n",media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="rooms-import-template.csv"'})
+
+    @app.post("/api/workspace/resources/import")
+    def resource_import(data: StudentCsv, request: Request, preview: bool = True):
+        scope = resource_write(request,"import")
+        students.rate(*scope,"resource_import",6)
+        return resources.import_csv(*scope,data.csv,preview)
+
+    @app.get("/api/workspace/resources/export")
+    def resource_export(request: Request):
+        scope = require_permission(request,"resources:export")
+        students.rate(*scope,"resource_export",6)
+        return Response(resources.export(*scope),media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="rooms.csv"'})
+
+    def faculty_read(request):
+        return require_permission(request, "faculty:read", "faculty:read_assigned")
+
+    def faculty_write(request, permission):
+        require_origin(request)
+        return require_permission(request, permission)
+
+    @app.get("/api/workspace/faculty")
+    def faculty_directory(request: Request, q: str = Query(default="", max_length=120),
+                          status: FacultyStatus | Literal[""] = "",
+                          department: int | None = Query(default=None, gt=0, le=9_007_199_254_740_991),
+                          designation: str = Query(default="", max_length=160), employment: str = Query(default="", max_length=160),
+                          sort: Literal["name", "employee", "joined"] = "name", direction: Literal["asc", "desc"] = "asc",
+                          page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.directory(*faculty_read(request), q.strip(), status, department, designation, employment, sort, direction, page)
+
+    @app.post("/api/workspace/faculty", status_code=201)
+    def faculty_create(data: FacultyOnboarding, request: Request):
+        scope = faculty_write(request, "faculty:create")
+        students.rate(*scope, "faculty_create", 30)
+        return faculty.onboard(*scope, data)
+
+    @app.get("/api/workspace/faculty/overview")
+    def faculty_overview(request: Request):
+        return faculty.overview(*faculty_read(request))
+
+    @app.get("/api/workspace/faculty/options")
+    def faculty_options(request: Request):
+        return faculty.employment_options(*require_permission(request, "faculty:read"))
+
+    @app.put("/api/workspace/faculty/options")
+    def save_faculty_options(data: EmploymentOptions, request: Request):
+        return faculty.employment_options(*faculty_write(request, "faculty:configure"), data)
+
+    @app.get("/api/workspace/faculty/choices/{kind}")
+    def faculty_choices(kind: Literal["departments","terms","sections","subjects"], request: Request,
+                        q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.choices(*require_permission(request, "faculty:read"), kind, q.strip(), page)
+
+    @app.get("/api/workspace/faculty/offerings")
+    def faculty_offerings(request: Request, q: str = Query(default="", max_length=120),
+                          term: date | None = None, page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.offerings(*faculty_read(request), q.strip(), term.isoformat() if term else "", page)
+
+    @app.post("/api/workspace/faculty/offerings", status_code=201)
+    def faculty_create_offering(data: TeachingOffering, request: Request):
+        return faculty.create_offering(*faculty_write(request, "faculty:teaching_manage"), data)
+
+    @app.post("/api/workspace/faculty/offerings/{key}/archive", status_code=204)
+    def faculty_archive_offering(key: DepartmentId, request: Request):
+        faculty.archive_offering(*faculty_write(request, "faculty:teaching_manage"), key)
+        return Response(status_code=204)
+
+    @app.post("/api/workspace/faculty/offerings/{key}/assignments", status_code=201)
+    def faculty_teaching_assign(key: DepartmentId, data: TeachingAllocation, request: Request):
+        return faculty.assign(*faculty_write(request, "faculty:teaching_manage"), key, data)
+
+    @app.post("/api/workspace/faculty/assignments/{key}/end", status_code=204)
+    def faculty_teaching_end(key: DepartmentId, request: Request):
+        faculty.end_assignment(*faculty_write(request, "faculty:teaching_manage"), key)
+        return Response(status_code=204)
+
+    @app.get("/api/workspace/faculty/import-template")
+    def faculty_import_template(request: Request):
+        require_permission(request, "faculty:import")
+        return Response(",".join(FACULTY_CSV_HEADERS) + "\n",media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="faculty-import-template.csv"'})
+
+    @app.post("/api/workspace/faculty/import")
+    def faculty_import(data: StudentCsv, request: Request, preview: bool = True):
+        scope = faculty_write(request, "faculty:import")
+        students.rate(*scope, "faculty_import", 6)
+        return faculty.import_csv(*scope, data.csv, preview)
+
+    @app.get("/api/workspace/faculty/export")
+    def faculty_export(request: Request):
+        scope = require_permission(request, "faculty:export")
+        students.rate(*scope, "faculty_export", 6)
+        return Response(faculty.export(*scope),media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="faculty.csv"'})
+
+    @app.post("/api/workspace/faculty/bulk-archive")
+    def faculty_bulk_archive(data: FacultyBulk, request: Request):
+        scope = faculty_write(request, "faculty:archive")
+        students.rate(*scope, "faculty_archive", 6)
+        return faculty.bulk(*scope, data)
+
+    @app.get("/api/workspace/faculty/{key}")
+    def faculty_detail(key: DepartmentId, request: Request, page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.detail(*faculty_read(request), key, page)
+
+    @app.put("/api/workspace/faculty/{key}", status_code=204)
+    def faculty_edit(key: DepartmentId, data: FacultyUpdate, request: Request):
+        faculty.update(*faculty_write(request, "faculty:update"), key, data)
+        return Response(status_code=204)
+
+    @app.post("/api/workspace/faculty/{key}/movement", status_code=204)
+    def faculty_movement(key: DepartmentId, data: FacultyMovement, request: Request):
+        permission = "faculty:archive" if data.status == "archived" else "faculty:assign_departments"
+        faculty.movement(*faculty_write(request, permission), key, data)
+        return Response(status_code=204)
+
+    @app.put("/api/workspace/faculty/{key}/availability", status_code=204)
+    def faculty_admin_availability(key: DepartmentId, data: AvailabilityUpdate, request: Request):
+        faculty.availability(*faculty_write(request, "faculty:availability_manage"), key, data)
+        return Response(status_code=204)
+
+    @app.put("/api/workspace/faculty/{key}/account", status_code=204)
+    def faculty_link(key: DepartmentId, data: FacultyVersion, request: Request, unlink: bool = False):
+        faculty.account(*faculty_write(request, "faculty:accounts_manage"), key, data.version, unlink)
+        return Response(status_code=204)
+
+    @app.post("/api/workspace/faculty/{key}/invite", status_code=201)
+    def faculty_invite(key: DepartmentId, request: Request):
+        actor, institution = faculty_write(request, "members:invite")
+        require_permission(request, "faculty:accounts_manage")
+        require_permission(request, "faculty:read")
+        students.rate(actor,institution,"faculty_invite",12)
+        record = faculty.detail(actor,institution,key)["faculty"]
+        if record["status"] != "active" or not record["profile"] or record["account"]:
+            raise AuthorizationError("Only active, unlinked faculty are eligible for invitations.",409)
+        return send_direct_invitation(actor,institution,email=record["profile"]["email"],role="faculty")
+
+    @app.get("/api/workspace/faculty-portal")
+    def faculty_portal(request: Request, page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.detail(*require_permission(request,"faculty:read_self"),page=page)
+
+    @app.put("/api/workspace/faculty-portal/availability", status_code=204)
+    def faculty_own_availability(data: AvailabilityUpdate, request: Request):
+        faculty.availability(*faculty_write(request,"faculty:read_self"),None,data)
+        return Response(status_code=204)
+
+    @app.get("/api/workspace/faculty-portal/calendar")
+    def faculty_calendar(start: date, end: date, request: Request):
+        actor, institution = require_permission(request,"faculty:read_self")
+        with store.connect() as db:
+            faculty.owned(db,actor,institution)
+        return academics.calendar(institution,start,end)
+
+    @app.get("/api/workspace/faculty-portal/groups/{key}")
+    def faculty_group(key: DepartmentId, request: Request, page: int = Query(default=1, ge=1, le=10000)):
+        return faculty.group(*require_permission(request,"faculty:read_self"),key,page)
 
     @app.get("/api/workspace/students/overview")
     def student_overview(request: Request):
