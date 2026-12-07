@@ -174,7 +174,7 @@ export function StudentDirectory({ institutionId, permissions }: Scope) {
 }
 
 export function CsvImportDialog({ onClose, onImported, resource = 'students' }: {
-  onClose: () => void; onImported: () => void; resource?: 'students' | 'faculty'
+  onClose: () => void; onImported: () => void; resource?: 'students' | 'faculty' | 'resources'
 }) {
   const [csv, setCsv] = useState('')
   const [summary, setSummary] = useState<ReturnType<typeof importSchema.parse>>()
@@ -199,7 +199,7 @@ export function CsvImportDialog({ onClose, onImported, resource = 'students' }: 
     }
   }
 
-  return <StudentDialog title={resource === 'faculty' ? 'Import faculty' : 'Import students'} onClose={onClose}>
+  return <StudentDialog title={resource === 'resources' ? 'Import rooms' : resource === 'faculty' ? 'Import faculty' : 'Import students'} onClose={onClose}>
     <div className="grid gap-4">
       <p>Import up to 100 records. If any row fails, the file saves no records.</p>
       <button className="btn btn-sm btn-outline w-fit" onClick={() =>

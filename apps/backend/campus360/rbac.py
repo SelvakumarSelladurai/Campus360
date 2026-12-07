@@ -48,6 +48,17 @@ PERMISSIONS = {
     "faculty:availability_manage": "Manage faculty availability windows",
     "faculty:import": "Import faculty from CSV",
     "faculty:export": "Export restricted faculty directory fields",
+    "resources:read": "View institution classrooms and facilities",
+    "resources:manage_facilities": "Create and edit buildings and floors",
+    "resources:manage_rooms": "Create, edit, and deactivate rooms",
+    "resources:manage_eligibility": "Allocate rooms and manage eligibility restrictions",
+    "resources:manage_equipment": "Manage room equipment",
+    "resources:manage_availability": "Manage room availability rules",
+    "resources:manage_maintenance": "Schedule or cancel room maintenance and closures",
+    "resources:configure": "Configure institution room types",
+    "resources:archive": "Archive inactive rooms",
+    "resources:import": "Import rooms from CSV",
+    "resources:export": "Export a restricted room directory",
     "audit_logs:read": "View institution audit logs",
 }
 DELEGATABLE = frozenset(PERMISSIONS) - {
@@ -56,6 +67,7 @@ DELEGATABLE = frozenset(PERMISSIONS) - {
     "academic:curricula_publish", "academic:periods_manage",
     "students:personal_read", "students:archive", "students:accounts_manage", "students:import", "students:export",
     "faculty:personal_read", "faculty:archive", "faculty:configure", "faculty:accounts_manage", "faculty:import", "faculty:export",
+    "resources:archive", "resources:configure", "resources:import", "resources:export",
 }
 SYSTEM_ROLES = {
     "super_admin": "Super Admin",

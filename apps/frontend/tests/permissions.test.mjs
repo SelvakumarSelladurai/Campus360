@@ -48,3 +48,11 @@ test('faculty portal and department-level faculty management access are independ
   assert.equal(canOpenWorkspace(['faculty:read_assigned'], 'faculty-onboard'), false)
   assert.equal(canOpenWorkspace(['students:read'], 'faculty'), false)
 })
+
+test('resource workspace requires institution or assigned-department resource access', async () => {
+  const { canOpenWorkspace } = await import('../src/features/auth/permissions.ts')
+  assert.equal(canOpenWorkspace(['resources:read'], 'resources'), true)
+  assert.equal(canOpenWorkspace(['resources:read_assigned'], 'resources'), true)
+  assert.equal(canOpenWorkspace(['resources:manage_rooms'], 'resources'), false)
+  assert.equal(canOpenWorkspace(['academic:read'], 'resources'), false)
+})

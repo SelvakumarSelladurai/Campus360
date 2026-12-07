@@ -267,6 +267,12 @@ class Departments:
                 SELECT 1 FROM faculty_departments WHERE department_id=? AND ends_on IS NULL LIMIT 1
             """, (department,)).fetchone():
                 raise AuthorizationError("Transfer or archive the remaining faculty profiles first.", 409)
+            if status == "archived" and db.execute("""
+                SELECT 1 FROM resource_rooms WHERE status!='archived' AND department_id=?
+                UNION ALL SELECT 1 FROM resource_room_departments a JOIN resource_rooms r ON r.id=a.room_id
+                WHERE r.status!='archived' AND a.department_id=? LIMIT 1
+            """, (department, department)).fetchone():
+                raise AuthorizationError("Remove active room allocations to this department first.", 409)
             db.execute("UPDATE departments SET status = ? WHERE institution_id = ? AND id = ?",
                        (status, institution, department))
             self.touch(db, institution, department, int(time()))

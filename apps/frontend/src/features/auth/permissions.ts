@@ -2,6 +2,7 @@ export const workspacePermissions = {
   overview: 'dashboard:read',
   settings: 'settings:read',
   academic: 'academic:read',
+  resources: 'resources:read',
   students: 'students:read',
   faculty: 'faculty:read',
   'faculty-detail': 'faculty:read',
@@ -31,6 +32,7 @@ export function canOpenWorkspace(permissions: readonly string[], view: Workspace
   return can(permissions, workspacePermissions[view])
     || ((view === 'faculty' || view === 'faculty-detail' || view === 'faculty-offerings') && can(permissions, 'faculty:read_assigned'))
     || ((view === 'students' || view === 'student-detail') && can(permissions, 'students:read_assigned'))
+    || (view === 'resources' && can(permissions, 'resources:read_assigned'))
     || (view === 'academic' && can(permissions, 'academic:read_assigned'))
     || ((view === 'departments' || view === 'department-detail') && can(permissions, 'departments:read_assigned'))
 }

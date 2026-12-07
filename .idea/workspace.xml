@@ -4,11 +4,9 @@
     <option name="autoReloadType" value="ALL" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(students): add admissions, enrollment management, and student portal">
+    <list default="true" id="bba7fbca-f89a-4e3f-bb05-264c89d0bf10" name="Changes" comment="feat(faculty): add faculty management, teaching assignments, and portal">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/academic.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/academic.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/backend/campus360/campus_settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/campus_settings.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/departments.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/departments.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/backend/campus360/rbac.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/campus360/rbac.py" afterDir="false" />
@@ -16,12 +14,10 @@
       <change beforePath="$PROJECT_DIR$/apps/backend/tests/test_departments.py" beforeDir="false" afterPath="$PROJECT_DIR$/apps/backend/tests/test_departments.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/app/router.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/app/router.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/academic/academic-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/academic/academic-page.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/pages/session-page.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/auth/permissions.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/auth/permissions.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/admin-dashboard.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/admin-dashboard.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/roles-page.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/dashboard/roles-page.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/students/student-data.ts" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/students/student-data.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/students/student-details.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/students/student-details.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/students/student-directory.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/students/student-directory.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/src/features/students/student-fields.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/src/features/students/student-fields.tsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/apps/frontend/tests/permissions.test.mjs" beforeDir="false" afterPath="$PROJECT_DIR$/apps/frontend/tests/permissions.test.mjs" afterDir="false" />
@@ -156,23 +152,23 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "SONARLINT_PRECOMMIT_ANALYSIS": "true",
-    "git-widget-placeholder": "#11 on feature/academic-structure",
-    "node.js.detected.package.eslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
-    "studio.ml.bot.history.legacyLocationsMigrated": "true",
-    "ts.external.directory.path": "/Users/selvakumar/Projects/Production_Product/Campus360/apps/frontend/node_modules/typescript/lib"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;SONARLINT_PRECOMMIT_ANALYSIS&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;#12 on feature/academic-structure&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
+    &quot;studio.ml.bot.history.legacyLocationsMigrated&quot;: &quot;true&quot;,
+    &quot;ts.external.directory.path&quot;: &quot;/Users/selvakumar/Projects/Production_Product/Campus360/apps/frontend/node_modules/typescript/lib&quot;
   }
-}]]></component>
+}</component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
@@ -215,6 +211,8 @@
       <workItem from="1796217848585" duration="544000" />
       <workItem from="1796234680528" duration="6689000" />
       <workItem from="1796303309175" duration="5356000" />
+      <workItem from="1796480052788" duration="1334000" />
+      <workItem from="1796653682683" duration="589000" />
     </task>
     <task id="LOCAL-00003" summary="feat(auth): add same-page password reset with email verification">
       <option name="closed" value="true" />
@@ -288,7 +286,15 @@
       <option name="project" value="LOCAL" />
       <updated>1796311423062</updated>
     </task>
-    <option name="localTasksCounter" value="12" />
+    <task id="LOCAL-00012" summary="feat(faculty): add faculty management, teaching assignments, and portal">
+      <option name="closed" value="true" />
+      <created>1796323043732</created>
+      <option name="number" value="00012" />
+      <option name="presentableId" value="LOCAL-00012" />
+      <option name="project" value="LOCAL" />
+      <updated>1796323043732</updated>
+    </task>
+    <option name="localTasksCounter" value="13" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -306,6 +312,7 @@
     <MESSAGE value="feat(settings): add a themed save confirmation modal" />
     <MESSAGE value="feat(departments): add department lifecycle and scoped HOD access" />
     <MESSAGE value="feat(academics): add academic structure and curriculum management" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(academics): add academic structure and curriculum management" />
+    <MESSAGE value="feat(faculty): add faculty management, teaching assignments, and portal" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(faculty): add faculty management, teaching assignments, and portal" />
   </component>
 </project>

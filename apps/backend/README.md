@@ -442,3 +442,68 @@ access. Audit events omit contact details and employment form values.
    rows and rolls back the whole file if any row fails. End open teaching
    assignments before transferring or deactivating a profile. Inactive
    faculty can be archived individually or in bulk.
+
+## Classroom and Resource Management
+
+Open `/workspace/academic/resources` from Academic Management. The additive
+SQLite startup migration creates buildings, floors, rooms, room department
+eligibility, maintenance history, room-type settings, and CSV import receipts.
+The existing institution is the campus boundary. Building codes are unique
+per institution, floor codes and levels are unique per building, and room
+numbers are unique per building across floors. Archived room numbers remain
+reserved.
+
+Rooms can be dedicated to a department, shared across the institution, or
+shared with specified departments. Optional activity restrictions and equipment
+quantities factor into the suitability check alongside seating and availability.
+A HOD can read rooms available to departments they lead. Institution-wide
+reads, facilities, room editing, eligibility, equipment, availability,
+maintenance, room types, imports, exports, and archival have separate
+permissions. Changes use version checks and transactions. Availability
+revisions and cancelled maintenance periods remain auditable.
+
+| Method and path under `/api/workspace/resources` | Function |
+| --- | --- |
+| GET `/overview`, `/facilities/{kind}` | Scoped statistics, buildings, floors, and eligible department choices |
+| POST `/buildings`, PUT `/buildings/{id}` | Create or edit a building |
+| POST `/buildings/{id}/floors`, PUT `/floors/{id}` | Create or edit a floor |
+| GET, PUT `/types` | Read or update the institution room-type list |
+| GET, POST `/rooms` | Filter and paginate rooms, or create a room |
+| GET, PUT `/rooms/{id}` | Read or edit a room |
+| PUT `/rooms/{id}/{eligibility,equipment,availability}` | Replace room eligibility, equipment, or availability rules |
+| POST `/rooms/{id}/maintenance`, `/rooms/{id}/maintenance/{period}/cancel` | Record or cancel a closure |
+| POST `/rooms/{id}/check` | Check a same-day time range and requested resources |
+| POST `/rooms/{id}/archive`, `/bulk-archive` | Archive inactive rooms after resolving pending closures |
+| GET `/import-template`, POST `/import?preview=true`, GET `/export` | Atomic CSV import with preview and restricted export |
+
+Times are institution-local. Date exceptions override the overlapping part
+of recurring rules. On a weekday with an explicit available window, times
+outside its available windows are closed by default. A weekday with no
+available window defaults to open outside explicit unavailability.
+Maintenance and closures always take precedence. The suitability check
+evaluates the saved rules for a proposed use. It does not create reservations
+or check an external timetable.
+
+### Manual website test
+
+1. Start the updated backend and its frontend proxy with the local commands
+   above. Sign in as an existing campus administrator.
+2. Open **Academic Management → Classrooms and Resources → Buildings and
+   Floors**. Create a building, then a floor within it. Note the floor ID
+   displayed in the list for CSV imports.
+3. Open **Classrooms and Laboratories**. Create a room and try adding the same
+   number to another floor in the building to verify the duplicate error.
+4. Open the room. Set a dedicated department or shared eligibility, enter
+   seating and accessibility information, and add equipment such as a projector.
+5. Add a recurring window and an overlapping date-specific exception. Use
+   **Check suitability** to verify that the exception changes the result.
+   Schedule a temporary closure and verify that it overrides availability.
+   Cancel it and confirm that the cancelled period stays in the history.
+6. Download the CSV template and preview a file with valid floor IDs and
+   configured room types. Include a duplicate room number to confirm the
+   row-level error and full rollback. Then import a corrected file.
+7. Set a room to inactive, resolve current or future closures, and archive
+   it. Verify that it remains accessible in the archived directory filter.
+8. Sign in as a HOD and verify that the directory shows eligible shared rooms
+   and rooms dedicated to their department. Try the direct URL for a room
+   dedicated to another department and verify that access is denied.

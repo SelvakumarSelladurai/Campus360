@@ -28,6 +28,11 @@ from .faculty_models import (
 )
 from .member_management import MemberManagement
 from .rbac import AuthorizationError, RoleStore, audit
+from .resource_models import (
+    Availability, Building, BuildingUpdate, Eligibility, Equipment, Floor, FloorUpdate, Maintenance,
+    ResourceBulk, Room, RoomStatus, RoomUpdate, Suitability, TypeOptions, Version as ResourceVersion,
+)
+from .resources import HEADERS as RESOURCE_CSV_HEADERS, Resources
 from .store import AuthStore, passwords
 from .student_models import StudentAdmission, StudentBulkArchive, StudentChange, StudentCsv, StudentEdit, StudentLink, StudentStatus
 from .students import CSV_FIELDS, Students
@@ -206,6 +211,7 @@ def create_app(
     academics = AcademicStore(store)
     students = Students(store)
     faculty = Faculty(store)
+    resources = Resources(store)
     frontend_origin = origin or "http://localhost:5173"
     deliver_mail = auth_mail_sender(database=database, local=not secure_cookie) if origin or not secure_cookie else None
 
@@ -226,7 +232,7 @@ def create_app(
 
     @app.exception_handler(RequestValidationError)
     async def invalid_body(request: Request, error: RequestValidationError):
-        if request.url.path.startswith(("/api/workspace/settings", "/api/workspace/departments", "/api/workspace/academic", "/api/workspace/students", "/api/workspace/student-portal", "/api/workspace/faculty")):
+        if request.url.path.startswith(("/api/workspace/settings", "/api/workspace/departments", "/api/workspace/academic", "/api/workspace/students", "/api/workspace/student-portal", "/api/workspace/faculty", "/api/workspace/resources")):
             issues = error.errors()
             if issues:
                 issue = issues[0]
@@ -372,6 +378,131 @@ def create_app(
         q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000),
     ):
         return management.request_history(*require_permission(request, "access_requests:read"), status, q.strip(), page)
+
+    def resource_read(request):
+        return require_permission(request, "resources:read", "resources:read_assigned")
+
+    def resource_write(request, permission):
+        require_origin(request)
+        return require_permission(request, f"resources:{permission}")
+
+    @app.get("/api/workspace/resources/overview")
+    def resource_overview(request: Request):
+        return resources.overview(*resource_read(request))
+
+    @app.get("/api/workspace/resources/facilities/{kind}")
+    def resource_facilities(kind: Literal["buildings", "floors", "departments"], request: Request,
+                            q: str = Query(default="", max_length=120), page: int = Query(default=1, ge=1, le=10000),
+                            building: int | None = Query(default=None, gt=0, le=9_007_199_254_740_991)):
+        scope = resource_read(request) if kind == "departments" else require_permission(request, "resources:read")
+        return resources.facilities(*scope,kind,q.strip(),page,building)
+
+    @app.post("/api/workspace/resources/buildings", status_code=201)
+    def resource_create_building(data: Building, request: Request):
+        return resources.save_facility(*resource_write(request,"manage_facilities"),"buildings",data)
+
+    @app.put("/api/workspace/resources/buildings/{key}")
+    def resource_update_building(key: DepartmentId, data: BuildingUpdate, request: Request):
+        return resources.save_facility(*resource_write(request,"manage_facilities"),"buildings",data,key)
+
+    @app.post("/api/workspace/resources/buildings/{key}/floors", status_code=201)
+    def resource_create_floor(key: DepartmentId, data: Floor, request: Request):
+        return resources.save_facility(*resource_write(request,"manage_facilities"),"floors",data,building=key)
+
+    @app.put("/api/workspace/resources/floors/{key}")
+    def resource_update_floor(key: DepartmentId, data: FloorUpdate, request: Request):
+        return resources.save_facility(*resource_write(request,"manage_facilities"),"floors",data,key)
+
+    @app.get("/api/workspace/resources/types")
+    def resource_room_types(request: Request):
+        return resources.options(*require_permission(request,"resources:read"))
+
+    @app.put("/api/workspace/resources/types")
+    def resource_update_types(data: TypeOptions, request: Request):
+        return resources.options(*resource_write(request,"configure"),data)
+
+    @app.get("/api/workspace/resources/rooms")
+    def resource_directory(
+        request: Request, q: str = Query(default="", max_length=120),
+        status: RoomStatus | Literal[""] = "", room_type: str = Query(default="", max_length=160, alias="type"),
+        building: int | None = Query(default=None, gt=0, le=9_007_199_254_740_991),
+        department: int | None = Query(default=None, gt=0, le=9_007_199_254_740_991),
+        capacity: int | None = Query(default=None, ge=1, le=50000),
+        equipment: str = Query(default="", max_length=160), allocation: Literal["","shared","dedicated"] = "",
+        sort: Literal["name","number","capacity","building"] = "name", direction: Literal["asc","desc"] = "asc",
+        page: int = Query(default=1, ge=1, le=10000),
+    ):
+        filters = {"status":status,"type":room_type,"building":building,"department":department,
+                   "capacity":capacity,"equipment":equipment.strip(),"allocation":allocation}
+        return resources.directory(*resource_read(request),q.strip(),filters,sort,direction,page)
+
+    @app.post("/api/workspace/resources/rooms", status_code=201)
+    def resource_create_room(data: Room, request: Request):
+        return resources.save_room(*resource_write(request,"manage_rooms"),data)
+
+    @app.get("/api/workspace/resources/rooms/{key}")
+    def resource_room_details(key: DepartmentId, request: Request, page: int = Query(default=1, ge=1, le=10000)):
+        return resources.detail(*resource_read(request),key,page)
+
+    @app.put("/api/workspace/resources/rooms/{key}")
+    def resource_update_room(key: DepartmentId, data: RoomUpdate, request: Request):
+        return resources.save_room(*resource_write(request,"manage_rooms"),data,key)
+
+    @app.put("/api/workspace/resources/rooms/{key}/eligibility", status_code=204)
+    def resource_eligibility(key: DepartmentId, data: Eligibility, request: Request):
+        resources.change(*resource_write(request,"manage_eligibility"),key,"eligibility",data)
+        return Response(status_code=204)
+
+    @app.put("/api/workspace/resources/rooms/{key}/equipment", status_code=204)
+    def resource_equipment(key: DepartmentId, data: Equipment, request: Request):
+        resources.change(*resource_write(request,"manage_equipment"),key,"equipment",data)
+        return Response(status_code=204)
+
+    @app.put("/api/workspace/resources/rooms/{key}/availability", status_code=204)
+    def resource_availability(key: DepartmentId, data: Availability, request: Request):
+        resources.change(*resource_write(request,"manage_availability"),key,"availability",data)
+        return Response(status_code=204)
+
+    @app.post("/api/workspace/resources/rooms/{key}/maintenance", status_code=201)
+    def resource_add_maintenance(key: DepartmentId, data: Maintenance, request: Request):
+        return resources.maintenance(*resource_write(request,"manage_maintenance"),key,data)
+
+    @app.post("/api/workspace/resources/rooms/{key}/maintenance/{period}/cancel")
+    def resource_cancel_maintenance(key: DepartmentId, period: DepartmentId, data: ResourceVersion, request: Request):
+        return resources.maintenance(*resource_write(request,"manage_maintenance"),key,data,cancel=period)
+
+    @app.post("/api/workspace/resources/rooms/{key}/check")
+    def resource_check(key: DepartmentId, data: Suitability, request: Request):
+        require_origin(request)
+        return resources.suitability(*resource_read(request),key,data)
+
+    @app.post("/api/workspace/resources/rooms/{key}/archive")
+    def resource_archive(key: DepartmentId, data: ResourceVersion, request: Request):
+        target = ResourceBulk(rooms=[{"id":key,"version":data.version}])
+        return resources.archive(*resource_write(request,"archive"),target.rooms)
+
+    @app.post("/api/workspace/resources/bulk-archive")
+    def resource_bulk_archive(data: ResourceBulk, request: Request):
+        return resources.archive(*resource_write(request,"archive"),data.rooms)
+
+    @app.get("/api/workspace/resources/import-template")
+    def resource_import_template(request: Request):
+        require_permission(request,"resources:import")
+        return Response(",".join(RESOURCE_CSV_HEADERS) + "\n",media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="rooms-import-template.csv"'})
+
+    @app.post("/api/workspace/resources/import")
+    def resource_import(data: StudentCsv, request: Request, preview: bool = True):
+        scope = resource_write(request,"import")
+        students.rate(*scope,"resource_import",6)
+        return resources.import_csv(*scope,data.csv,preview)
+
+    @app.get("/api/workspace/resources/export")
+    def resource_export(request: Request):
+        scope = require_permission(request,"resources:export")
+        students.rate(*scope,"resource_export",6)
+        return Response(resources.export(*scope),media_type="text/csv",
+                        headers={"Content-Disposition": 'attachment; filename="rooms.csv"'})
 
     def faculty_read(request):
         return require_permission(request, "faculty:read", "faculty:read_assigned")

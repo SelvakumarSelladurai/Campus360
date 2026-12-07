@@ -26,7 +26,7 @@ function AuthShell() {
       '/forgot-password': 'Forgot password',
       '/reset-password': 'Reset password',
     }
-    document.title = `${titles[pathname] ?? (pathname.startsWith('/workspace/academic/faculty') ? 'Faculty Management' : pathname === '/workspace/faculty-portal' ? 'Faculty Portal' : pathname.startsWith('/workspace/academic/students') ? 'Students' : pathname === '/workspace/student-portal' ? 'Student portal' : pathname.startsWith('/workspace/academic') ? 'Academic Management' : 'Sign in')} · Campus360`
+    document.title = `${titles[pathname] ?? (pathname.startsWith('/workspace/academic/resources') ? 'Resource Management' : pathname.startsWith('/workspace/academic/faculty') ? 'Faculty Management' : pathname === '/workspace/faculty-portal' ? 'Faculty Portal' : pathname.startsWith('/workspace/academic/students') ? 'Students' : pathname === '/workspace/student-portal' ? 'Student portal' : pathname.startsWith('/workspace/academic') ? 'Academic Management' : 'Sign in')} · Campus360`
     const heading = document.querySelector('main h1')
     if (heading instanceof HTMLElement && pathname !== '/login') {
       heading.tabIndex = -1
@@ -98,6 +98,9 @@ export default function Router() {
           <Route path="/workspace/members/:memberId" element={<SessionPage view="member-detail" />} />
           <Route path="/workspace/departments" element={<SessionPage view="departments" />} />
           <Route path="/workspace/departments/:departmentId" element={<SessionPage view="department-detail" />} />
+          <Route path="/workspace/academic/resources" element={<SessionPage view="resources" />} />
+          <Route path="/workspace/academic/resources/:section" element={<SessionPage view="resources" />} />
+          <Route path="/workspace/academic/resources/rooms/:roomId" element={<SessionPage view="resources" />} />
           <Route path="/workspace/academic/faculty" element={<SessionPage view="faculty" />} />
           <Route path="/workspace/academic/faculty/onboard" element={<SessionPage view="faculty-onboard" />} />
           <Route path="/workspace/academic/faculty/offerings" element={<SessionPage view="faculty-offerings" />} />

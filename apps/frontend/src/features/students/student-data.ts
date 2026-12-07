@@ -49,7 +49,7 @@ export const overviewSchema = z.object({
   recent: z.array(studentListItem),
 })
 export const choiceSchema = z.object({
-  total: z.number(), items: z.array(z.object({ id: z.union([z.number(), z.string()]), name: z.string(), status: z.string().optional() })),
+  total: z.number(), items: z.array(z.object({ id: z.union([z.number(), z.string()]), name: z.string(), status: z.string().optional(), code: z.string().optional(), building: z.string().optional() })),
 })
 export const importSchema = z.object({
   rows: z.number(), imported: z.number(), alreadyImported: z.boolean(),

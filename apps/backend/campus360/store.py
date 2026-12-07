@@ -11,6 +11,7 @@ from .campus_settings import email_allowed, membership_rules, migrate_settings, 
 from .academic import migrate_academic
 from .departments import has_department_scope, migrate_departments
 from .faculty import migrate_faculty
+from .resources import migrate_resources
 from .students import migrate_students
 from .rbac import AuthorizationError, audit, effective_permissions, migrate
 
@@ -121,6 +122,7 @@ class AuthStore:
             migrate_academic(db)
             migrate_students(db)
             migrate_faculty(db)
+            migrate_resources(db)
 
     def find_user(self, email: str):
         with self.connect() as db:
@@ -174,7 +176,7 @@ class AuthStore:
             if active is None and len(memberships) == 1:
                 active = memberships[0]
             permissions = sorted(effective_permissions(db, user["id"], active["id"])) if active else []
-            scoped_modules = ("departments", "academic", "students", "faculty")
+            scoped_modules = ("departments", "academic", "students", "faculty", "resources")
             if active and any(f"{module}:read" not in permissions for module in scoped_modules) and has_department_scope(db, user["id"], active["id"]):
                 permissions.extend(f"{module}:read_assigned" for module in scoped_modules if f"{module}:read" not in permissions)
             if active and active["role"] == "student" and db.execute(

@@ -8,8 +8,9 @@ export function StudentLoad({ error, reload, label }: { error?: string; reload: 
     : <div className="dashboard-message" role="status"><span className="sr-only">Loading {label}…</span><div className="dashboard-skeleton rounded-box" /></div>
 }
 
-export function StudentChoices({ kind, label, value, onChange, required = false, activeOnly = false, endpoint = studentPath }: {
-  kind: ChoiceKind | 'subjects'; endpoint?: (suffix: string) => string; label: string; value: string; onChange: (value: string, label?: string) => void; required?: boolean; activeOnly?: boolean
+export function StudentChoices({ kind, label, value, onChange, required = false, activeOnly = false, endpoint = studentPath, describe = (item) => item.name }: {
+  kind: ChoiceKind | 'subjects' | 'buildings' | 'floors'; endpoint?: (suffix: string) => string;
+  describe?: (item: ReturnType<typeof choiceSchema.parse>['items'][number]) => string; label: string; value: string; onChange: (value: string, label?: string) => void; required?: boolean; activeOnly?: boolean
 }) {
   const [search, setSearch] = useState('')
   const [request, setRequest] = useState({ q: '', page: 1 })
@@ -27,12 +28,13 @@ export function StudentChoices({ kind, label, value, onChange, required = false,
       value={search} onChange={(event) => setSearch(event.currentTarget.value)} /></label>
     <label>{label}<select className="select w-full" required={required} value={value} onChange={(event) => {
       const option = options.find((item) => String(item.id) === event.currentTarget.value)
-      setSelectedName(option?.name ?? '')
-      onChange(event.currentTarget.value, option?.name)
+      const name = option ? describe(option) : undefined
+      setSelectedName(name ?? '')
+      onChange(event.currentTarget.value, name)
     }}>
       <option value="">{required ? 'Choose an option' : 'All'}</option>
       {value && !selected && <option value={value}>{selectedName || value}</option>}
-      {options.map((option) => <option key={option.id} value={option.id}>{option.name}{option.status && option.status !== 'active' ? ` (${option.status})` : ''}</option>)}
+      {options.map((option) => <option key={option.id} value={option.id}>{describe(option)}{option.status && option.status !== 'active' ? ` (${option.status})` : ''}</option>)}
     </select></label>
     {!data && !error && <small role="status">Loading options…</small>}
     {error && <div><small role="alert">{error}</small> <button className="btn btn-xs" type="button" onClick={reload}>Retry</button></div>}
